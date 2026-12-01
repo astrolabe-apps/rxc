@@ -130,6 +130,7 @@ export const fieldContractKeys: ReadonlySet<string> = new Set([
   "defaultValue",
   "label",
   "hideLabel",
+  "orientation",
   "required",
   "requiredMessage",
   "validate",

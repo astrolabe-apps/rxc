@@ -31,7 +31,7 @@ import { useRenderers } from "./registry.js";
  *
  * @group Authoring
  */
-export interface FeedProps<T> extends FieldProps<T[]> {
+export interface FeedProps<T> extends Omit<FieldProps<T[]>, "orientation"> {
   /** One row, given its element's control. */
   children: (item: Control<T>, index: number) => ReactNode;
   /**

@@ -1,0 +1,194 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { act, useState, type ReactNode } from "react";
+import {
+  FieldDefaults,
+  fieldRenderer,
+  Form,
+  FormProvider,
+  useFieldShell,
+  type FieldDefaultsProps,
+  type FieldRenderProps,
+  type FieldShellProps,
+} from "../src/index";
+import { setupDom } from "./harness";
+import { mounts, testRenderers } from "./testRenderers";
+
+const dom = setupDom();
+beforeEach(() => mounts.clear());
+
+/** The shell: shows the orientation it was handed. */
+function ProbeShell(p: FieldShellProps) {
+  return (
+    <div data-shell={p.id} data-orientation={p.orientation ?? "default"}>
+      {p.children}
+    </div>
+  );
+}
+
+/** A widget drawing its shell as a built-in of that kind does. */
+function widget(name: string, shell: Partial<FieldShellProps> = {}) {
+  function W(p: FieldRenderProps<unknown>) {
+    const Shell = useFieldShell();
+    return (
+      <Shell id={p.id} widget={name} label={p.label} {...shell}>
+        <input id={p.id} />
+      </Shell>
+    );
+  }
+  W.displayName = name;
+  return fieldRenderer<unknown>(W);
+}
+
+const Text = widget("textfield", { surface: "frame" });
+const Select = widget("select", { surface: "frame" });
+const Shown = widget("displayOnly");
+const Check = widget("checkbox", { labelPosition: "after" });
+const CheckBefore = widget("checkbox", { orientation: "horizontal" });
+const Radio = widget("radio", { labelAs: "legend" });
+const CheckList = widget("checkList", { labelAs: "legend" });
+const Mine = widget("mine");
+const MineNever = widget("mineNever", { besideLabel: false });
+const MineLegendBeside = widget("mineLegend", { labelAs: "legend", besideLabel: true });
+
+function mount(ui: ReactNode) {
+  dom.mount(
+    <FormProvider renderers={{ ...testRenderers, fieldShell: ProbeShell }}>
+      <Form>{ui}</Form>
+    </FormProvider>,
+  );
+}
+const orientation = (id: string) =>
+  dom.container.querySelector(`[data-shell="${id}"]`)?.getAttribute("data-orientation");
+
+function all(prefix = "") {
+  const c = () => dom.ctx.newControl<unknown>(undefined);
+  return (
+    <>
+      <Text id={`${prefix}text`} field={c()} label="Text" />
+      <Select id={`${prefix}select`} field={c()} label="Select" />
+      <Shown id={`${prefix}shown`} field={c()} label="Shown" />
+      <Check id={`${prefix}check`} field={c()} label="Check" />
+      <CheckBefore id={`${prefix}checkBefore`} field={c()} label="Check" />
+      <Radio id={`${prefix}radio`} field={c()} label="Radio" />
+      <CheckList id={`${prefix}checkList`} field={c()} label="List" />
+      <Mine id={`${prefix}mine`} field={c()} label="Mine" />
+      <MineNever id={`${prefix}mineNever`} field={c()} label="Never" />
+      <MineLegendBeside id={`${prefix}mineLegend`} field={c()} label="Legend" />
+    </>
+  );
+}
+
+describe("FieldDefaults", () => {
+  it("changes nothing without a provider: the implementation's own shell, no layer added", () => {
+    let seen: unknown;
+    const Peek = fieldRenderer<unknown>(function Peek() {
+      seen = useFieldShell();
+      return null;
+    });
+    mount(
+      <>
+        {all()}
+        <Peek field={dom.ctx.newControl<unknown>(undefined)} />
+      </>,
+    );
+    expect(seen).toBe(ProbeShell);
+    expect(orientation("text")).toBe("default");
+    expect(orientation("radio")).toBe("default");
+    expect(orientation("checkBefore")).toBe("horizontal");
+  });
+
+  it("puts a label beside its control only on widgets that can take one", () => {
+    mount(<FieldDefaults orientation="horizontal">{all()}</FieldDefaults>);
+    expect(orientation("text")).toBe("horizontal");
+    expect(orientation("select")).toBe("horizontal");
+    expect(orientation("shown")).toBe("horizontal");
+    // A widget the library has never heard of follows it too.
+    expect(orientation("mine")).toBe("horizontal");
+    // A trailing label, and a legend over a group of choices, stay above.
+    expect(orientation("check")).toBe("default");
+    expect(orientation("radio")).toBe("default");
+    expect(orientation("checkList")).toBe("default");
+    // The widget's own declaration over the derived rule, both ways.
+    expect(orientation("mineNever")).toBe("default");
+    expect(orientation("mineLegend")).toBe("horizontal");
+    // The widget's own layout wins.
+    expect(orientation("checkBefore")).toBe("horizontal");
+  });
+
+  it("applies a per-widget orientation over the default, whatever the widget declares", () => {
+    mount(
+      <FieldDefaults orientation="horizontal" widgets={{ select: "vertical", radio: "horizontal" }}>
+        {all()}
+      </FieldDefaults>,
+    );
+    expect(orientation("text")).toBe("horizontal");
+    expect(orientation("select")).toBe("vertical");
+    expect(orientation("radio")).toBe("horizontal");
+    expect(orientation("checkList")).toBe("default");
+  });
+
+  it("lets a field's own orientation win over the provider, but not over its widget's", () => {
+    const c = () => dom.ctx.newControl<unknown>(undefined);
+    mount(
+      <FieldDefaults orientation="horizontal" widgets={{ select: "horizontal" }}>
+        <Text id="text" field={c()} orientation="vertical" />
+        <Select id="select" field={c()} orientation={() => "vertical"} />
+        <Radio id="radio" field={c()} orientation="horizontal" />
+        <CheckBefore id="checkBefore" field={c()} orientation="vertical" />
+      </FieldDefaults>,
+    );
+    expect(orientation("text")).toBe("vertical");
+    expect(orientation("select")).toBe("vertical");
+    expect(orientation("radio")).toBe("horizontal");
+    expect(orientation("checkBefore")).toBe("horizontal");
+  });
+
+  it("applies a field's own orientation without any provider", () => {
+    mount(<Text id="text" field={dom.ctx.newControl<unknown>(undefined)} orientation="horizontal" />);
+    expect(orientation("text")).toBe("horizontal");
+  });
+
+  it("nests: an inner provider overrides the outer for its own region, widgets merged", () => {
+    mount(
+      <FieldDefaults orientation="horizontal" widgets={{ radio: "horizontal" }}>
+        {all("outer-")}
+        <FieldDefaults orientation="vertical" widgets={{ select: "horizontal" }}>
+          {all("inner-")}
+        </FieldDefaults>
+      </FieldDefaults>,
+    );
+    expect(orientation("outer-text")).toBe("horizontal");
+    expect(orientation("outer-select")).toBe("horizontal");
+    expect(orientation("inner-text")).toBe("vertical");
+    expect(orientation("inner-select")).toBe("horizontal");
+    expect(orientation("inner-radio")).toBe("horizontal");
+    // Unset inside: the outer provider's.
+    dom.mount(<></>);
+    mount(
+      <FieldDefaults orientation="horizontal">
+        <FieldDefaults widgets={{ radio: "horizontal" }}>{all()}</FieldDefaults>
+      </FieldDefaults>,
+    );
+    expect(orientation("text")).toBe("horizontal");
+    expect(orientation("radio")).toBe("horizontal");
+  });
+
+  it("re-renders the shells when the provider moves, without remounting the widgets", () => {
+    let flip!: () => void;
+    function Toggle({ children }: { children: ReactNode }) {
+      const [o, setO] = useState<FieldDefaultsProps["orientation"]>("horizontal");
+      flip = () => setO((x) => (x === "horizontal" ? "vertical" : "horizontal"));
+      return <FieldDefaults orientation={o}>{children}</FieldDefaults>;
+    }
+    mount(
+      <Toggle>
+        <Text id="text" field={dom.ctx.newControl<unknown>(undefined)} />
+      </Toggle>,
+    );
+    const input = dom.container.querySelector("#text");
+    expect(orientation("text")).toBe("horizontal");
+    act(() => flip());
+    expect(orientation("text")).toBe("vertical");
+    expect(dom.container.querySelector("#text")).toBe(input);
+  });
+});

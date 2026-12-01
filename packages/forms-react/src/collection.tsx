@@ -81,7 +81,7 @@ export interface ArrayActions {
  *
  * @group Authoring
  */
-export interface CollectionProps<T> extends FieldProps<T[]> {
+export interface CollectionProps<T> extends Omit<FieldProps<T[]>, "orientation"> {
   /**
    * One row, given its element's control. Each row renders in its own tracking
    * window, so editing one element re-renders that row and nothing else.

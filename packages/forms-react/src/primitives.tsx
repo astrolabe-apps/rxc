@@ -12,6 +12,7 @@ import { useRenderers } from "./registry.js";
 import type { FieldController, FocusTarget } from "./controllers.js";
 import type { CountFormat } from "./widgets.js";
 import type { HelpPlacement } from "./field.js";
+import { useShellWithDefaults, type FieldOrientation } from "./fieldDefaults.js";
 
 /**
  * The chrome around one field: label, control, help and error, laid out and
@@ -72,8 +73,21 @@ export interface FieldShellProps {
    * label over a frame, a static one above a radio group. Default `custom`.
    */
   surface?: "frame" | "custom";
-  /** Label beside the control, or above it. Default `vertical`. */
-  orientation?: "vertical" | "horizontal";
+  /**
+   * Label beside the control, or above it. Default `vertical`. A widget sets
+   * this only when the layout is its own (a checkbox's label before it);
+   * otherwise the nearest {@link FieldDefaults} decides, by the precedence
+   * it documents, before the shell is called.
+   */
+  orientation?: FieldOrientation;
+  /**
+   * Whether this widget's label can sit beside it when a {@link FieldDefaults}
+   * asks for `horizontal`. Unset: yes, unless the label is a `legend` over a
+   * group of choices (a radio group, a check list, a collection) or trails the
+   * control (a checkbox) — so a new widget follows the default without
+   * declaring anything.
+   */
+  besideLabel?: boolean;
   /**
    * Draw the required marker. The marker is decoration — `aria-hidden`, so
    * it stays out of the field's accessible name; the control says it is
@@ -257,7 +271,7 @@ export interface VisibilityProps {
  * @group Implementations
  */
 export function useFieldShell(): ComponentType<FieldShellProps> {
-  return useRenderers().fieldShell;
+  return useShellWithDefaults(useRenderers().fieldShell);
 }
 
 /**

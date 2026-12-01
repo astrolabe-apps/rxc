@@ -1103,6 +1103,19 @@ interface FrameState {
 fieldset/legend part and an `orientation` prop, and the POC's `RadioRenderer` already needs the
 first.
 
+**A default `orientation` is resolved before the shell is called (built).** `<FieldDefaults
+orientation="horizontal">` sets it for a region; `useFieldShell()` hands a widget the
+implementation's shell wrapped to fill in `orientation`, so every implementation — and any widget of
+an app's own — follows it with nothing to do. Which widgets follow it is the widget's to say
+(`FieldShellProps.besideLabel`), derived when unset from props every widget already sends: a
+`legend` (a radio group, a check list, a collection) and a trailing label (a checkbox) stay above,
+anything else goes beside — so an app never lists widget ids, and a new widget is right by default.
+Precedence: the widget's own `orientation` (a checkbox's `labelPosition="before"`), the field's
+`orientation`, the provider's per-widget `widgets`, the provider's `orientation` where the widget
+can take it, then the implementation's `vertical`. Providers nest. Outside any provider
+`useFieldShell()` returns the shell itself, so an app without one renders exactly as before. It
+replaced an app-side `fieldShell` override keyed on widget names.
+
 A select was the fourth widget shape put through this machinery and needed nothing added to it:
 the html one reuses the shell and puts a `<select>` in the frame's control slot, MUI's draws its
 own outlined input and takes the label a second time for the notch — directly from props, since

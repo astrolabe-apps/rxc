@@ -11,6 +11,28 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Added
+
+- `FieldDefaults` (forms-react): the default orientation — label beside the control or above it —
+  for every field below it, under every implementation. `<FieldDefaults orientation="horizontal">`
+  puts the label beside a text field, a select, a display-only value or a widget of your own; a
+  checkbox, a radio group, a check list and a collection keep theirs where they were. `widgets`
+  sets one per widget (`{ select: "vertical", radio: "horizontal" }`), over that. Providers nest,
+  so a dialog or a section switches back with one of its own. An app that wrapped `fieldShell` to
+  fill in `orientation` by widget name can drop the wrapper for this.
+- `orientation` on a field: its own, over any `FieldDefaults` (not on a collection or a feed).
+- `FieldShellProps.besideLabel`: a widget's say in whether it follows a `FieldDefaults`
+  orientation. Unset, it follows unless its label is a `legend` or trails the control — a
+  third-party widget needs nothing. `canLabelBeside` and `resolveFieldOrientation` expose the rule.
+
+### Fixed
+
+- forms-mui: a framed field (a text field, a select) drawn `horizontal` overlapped its floating
+  label with a shrunken frame. Beside its control the label is a static one and the frame takes the
+  rest of the row; help and error sit on their own line under it.
+
 ## 0.1.0-alpha.13
 
 ### Added

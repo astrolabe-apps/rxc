@@ -14,6 +14,7 @@ import {
   CheckboxField,
   CheckListField,
   DisplayOnlyField,
+  FieldDefaults,
   RadioField,
   SelectField,
   TextDisplay,
@@ -79,6 +80,20 @@ describe("MUI", () => {
     const legend = container.querySelector("fieldset legend");
     expect(legend?.textContent).toContain("Given name");
     expect(container.querySelector("label[for=name]")?.textContent).toContain("Given name");
+  });
+
+  it("draws a framed field's label beside it as a static label, no notch", () => {
+    mount(
+      <FieldDefaults orientation="horizontal">
+        <TextField field={ctx.newControl("")} id="name" label="Given name" />
+      </FieldDefaults>,
+    );
+    // No floating label inside the frame, and no notch cut for one.
+    expect(container.querySelector(".MuiInputLabel-root")).toBeNull();
+    expect(container.querySelector("fieldset legend")?.textContent ?? "").not.toContain("Given name");
+    const label = container.querySelector("label[for=name]");
+    expect(label?.textContent).toContain("Given name");
+    expect(label?.classList.contains("MuiFormLabel-root")).toBe(true);
   });
 
   it("keeps the input through a frame re-render — focus, typing, blur", () => {

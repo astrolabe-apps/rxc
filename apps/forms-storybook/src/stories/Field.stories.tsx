@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useControl, useReactive, type Rendered } from "@rx-controls/react";
-import { Contents, CheckboxField, TextField } from "@rx-controls/forms-react";
+import {
+  Contents,
+  CheckboxField,
+  CheckListField,
+  DisplayOnlyField,
+  FieldDefaults,
+  RadioField,
+  SelectField,
+  TextField,
+} from "@rx-controls/forms-react";
 import { CheckForm, Values, type ScopeArgs } from "../support";
 
 interface FieldArgs extends ScopeArgs {
@@ -281,3 +290,63 @@ function CheckboxSides() {
  * the order drawn is the order focus takes.
  */
 export const CheckboxLabelSide: Story = { render: () => <CheckboxSides /> };
+
+function Beside() {
+  const { rendered } = useReactive();
+  const data = useControl({
+    name: "",
+    vessel: undefined as string | undefined,
+    registration: "QLD 4321",
+    agree: false,
+    hull: undefined as string | undefined,
+    gear: [] as string[],
+    notes: "",
+  });
+  const f = data.fields;
+  const options = [
+    { name: "Fibreglass", value: "fibreglass" },
+    { name: "Aluminium", value: "aluminium" },
+  ];
+  return rendered(
+    <FieldDefaults orientation="horizontal">
+      <Contents>
+        <TextField field={f.name} label="Owner" helpText="As on the licence." />
+        <SelectField
+          field={f.vessel}
+          label="Vessel type"
+          options={[
+            { name: "Runabout", value: "runabout" },
+            { name: "Yacht", value: "yacht" },
+          ]}
+        />
+        <DisplayOnlyField field={f.registration} label="Registration" />
+        <CheckboxField field={f.agree} label="I agree to the terms" />
+        <RadioField field={f.hull} label="Hull" options={options} />
+        <CheckListField
+          field={f.gear}
+          label="Safety gear"
+          options={[
+            { name: "Life jackets", value: "lifejackets" },
+            { name: "EPIRB", value: "epirb" },
+          ]}
+        />
+        <TextField
+          field={f.notes}
+          label="Notes"
+          multiline
+          orientation="vertical"
+          helpText="This field sets its own orientation."
+        />
+      </Contents>
+    </FieldDefaults>,
+  );
+}
+
+/**
+ * `FieldDefaults orientation="horizontal"`: every field below that can take
+ * a label beside its control does — a text field, a select, a display-only
+ * value. A checkbox keeps its label after it, and a radio group and a check
+ * list keep theirs above their column of options. A field's own
+ * `orientation` wins (Notes).
+ */
+export const LabelsBeside: Story = { render: () => <Beside /> };

@@ -37,6 +37,13 @@ export {
   type ScopeState,
 } from "./scope.js";
 export * from "./field.js";
+export {
+  FieldDefaults,
+  canLabelBeside,
+  resolveFieldOrientation,
+  type FieldDefaultsProps,
+  type FieldOrientation,
+} from "./fieldDefaults.js";
 export * from "./validation.js";
 export * from "./collection.js";
 export * from "./feed.js";

@@ -225,8 +225,12 @@ function MuiFieldShell(p: FieldShellProps) {
   // under its id. The button sits outside the label, so the field's name
   // stays its label.
   const labelEnd = labelEndHelp(p);
+  // A label beside its control is a static one: MUI's floating label lives
+  // inside the frame, which has no "beside".
+  const beside = p.orientation === "horizontal";
   // A hidden label cuts no notch, and neither does a static one.
-  const notch = framed && !legend && !p.hideLabel && !labelEnd ? p.label : null;
+  const floating = framed && !legend && !labelEnd && !beside;
+  const notch = floating && !p.hideLabel ? p.label : null;
   const helpButton = labelEnd && (
     <Tooltip title={p.helpText} describeChild>
       <IconButton
@@ -270,6 +274,8 @@ function MuiFieldShell(p: FieldShellProps) {
             alignItems: "center",
             justifyContent: "space-between",
             columnGap: 1,
+            // Help, error and count on a line of their own, under the row.
+            "& > .MuiFormHelperText-root": { flexBasis: "100%" },
           },
           fieldLook?.shell,
         )}
@@ -315,7 +321,7 @@ function MuiFieldShell(p: FieldShellProps) {
           <>
             {!hasLabel && helpButton}
             {hasLabel &&
-              (framed && !legend && !labelEnd ? (
+              (floating ? (
                 <InputLabel
                   htmlFor={p.id}
                   id={fieldLabelId(p.id)}
@@ -337,7 +343,12 @@ function MuiFieldShell(p: FieldShellProps) {
                   </FormLabel>,
                 )
               ))}
-            {p.children}
+            {beside && framed ? (
+              // The frame takes the rest of the row.
+              <Box sx={{ flex: "1 1 12rem", minWidth: 0 }}>{p.children}</Box>
+            ) : (
+              p.children
+            )}
           </>
         )}
         <RequiredNote

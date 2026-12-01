@@ -17,6 +17,7 @@ import type { LookName, PortableStyle, LookRef } from "./looks.js";
 import type { IconSpec } from "./icons.js";
 import { useRenderers, type RegistrySlot } from "./registry.js";
 import { FormScopeProvider, useBoundScope } from "./scope.js";
+import { FieldOrientationScope, type FieldOrientation } from "./fieldDefaults.js";
 import {
   hiddenPending,
   useDefaultValue,
@@ -119,6 +120,13 @@ export interface FieldProps<T> {
    * a field without one has none.
    */
   hideLabel?: FormProp<boolean>;
+  /**
+   * Draw the label beside the control, or above it, over any
+   * {@link FieldDefaults} — for one field that differs from its region.
+   * Unset: the nearest `FieldDefaults` decides, else the implementation
+   * (above).
+   */
+  orientation?: FormProp<FieldOrientation | undefined>;
   /**
    * Reject an empty value. A flag, never baked into `label`: the
    * implementation draws the marker, and the control carries
@@ -394,7 +402,15 @@ export function fieldRenderer<T, P extends object = {}>(
     const Visibility = visibilityFor(renderers, scope);
     const body = republish(
       <FormScopeProvider scope={scope}>
-        <Impl {...renderProps} {...extraProps(props, fieldContractKeys)} />
+        {props.orientation === undefined ? (
+          <Impl {...renderProps} {...extraProps(props, fieldContractKeys)} />
+        ) : (
+          // Only around a field that names one, so a field that doesn't
+          // renders exactly as before.
+          <FieldOrientationScope orientation={getProp(rc, props.orientation)}>
+            <Impl {...renderProps} {...extraProps(props, fieldContractKeys)} />
+          </FieldOrientationScope>
+        )}
       </FormScopeProvider>,
       state.disabled,
       state.readOnly,
