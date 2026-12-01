@@ -712,6 +712,13 @@ export function describeConformance(impl: Implementation): void {
       expect(validation.isValid(rc)).toBe(false);
     });
 
+    it("draws a multi-line field the number of rows it names", () => {
+      mount(<TextField field={ctx.newControl("")} id="notes" label="Notes" multiline rows={8} />);
+      const area = byId<HTMLTextAreaElement>("notes")!;
+      expect(area.tagName).toBe("TEXTAREA");
+      expect(area.getAttribute("rows")).toBe("8");
+    });
+
     it("lets a FormRenderers override style sections only, over the implementation's own region", () => {
       const bordered = (outer: FormRenderers): Partial<FormRenderers> => ({
         contents: (p: GroupRenderProps) => (

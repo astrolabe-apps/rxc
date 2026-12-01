@@ -180,6 +180,20 @@ describe("TextField", () => {
     mount(<TextField field={dom.ctx.newControl("")} multiline />);
     expect($("textarea")).not.toBeNull();
   });
+
+  it("draws a multiline field 3 rows high unless told, and ignores rows on a single line", () => {
+    mount(
+      <>
+        <TextField field={dom.ctx.newControl("")} id="plain" multiline />
+        <TextField field={dom.ctx.newControl("")} id="tall" multiline rows={8} />
+        <TextField field={dom.ctx.newControl("")} id="single" rows={8} />
+      </>,
+    );
+    expect($("#plain")!.getAttribute("rows")).toBe("3");
+    expect($("#tall")!.getAttribute("rows")).toBe("8");
+    expect($("#single")!.tagName).toBe("INPUT");
+    expect($("#single")!.hasAttribute("rows")).toBe(false);
+  });
 });
 
 describe("the options widgets", () => {

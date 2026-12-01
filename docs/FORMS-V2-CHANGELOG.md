@@ -11,6 +11,15 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Added
+
+- `rows` on `TextField`: a multi-line field's height in lines of text, ignored when not
+  `multiline`. The web implementations (html, MUI, Ant, Fluent) draw the textarea that many rows
+  high, 3 when unset as before; forms-native passes it to `TextInput.rows`, and an unset one still
+  grows with its content.
+
 ## 0.1.0-alpha.12
 
 ### What you change

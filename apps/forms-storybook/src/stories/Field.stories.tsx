@@ -9,6 +9,7 @@ interface FieldArgs extends ScopeArgs {
   placeholder: string;
   helpText: string;
   multiline: boolean;
+  rows: number;
   fieldDisabled: boolean;
   fieldReadOnly: boolean;
 }
@@ -25,6 +26,7 @@ function Basic(a: FieldArgs): Rendered {
         placeholder={a.placeholder}
         helpText={a.helpText}
         multiline={a.multiline}
+        rows={a.rows}
         disabled={a.fieldDisabled}
         readOnly={a.fieldReadOnly}
       />
@@ -43,6 +45,7 @@ const meta: Meta<FieldArgs> = {
     placeholder: "Ada",
     helpText: "",
     multiline: false,
+    rows: 3,
     fieldDisabled: false,
     fieldReadOnly: false,
   },
@@ -62,6 +65,11 @@ export const Required: Story = {
 
 export const Multiline: Story = {
   args: { label: "Notes", multiline: true, placeholder: "" },
+};
+
+/** `rows` sets a multi-line field's height in lines; 3 when unset. */
+export const MultilineRows: Story = {
+  args: { label: "Notes", multiline: true, rows: 8, placeholder: "" },
 };
 
 /** A field-level lock cannot undo a region's, only add to it. */

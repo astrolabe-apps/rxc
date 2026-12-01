@@ -14,6 +14,12 @@ export interface TextFieldExtra {
   /** A multi-line control. */
   multiline?: FormProp<boolean>;
   /**
+   * The visible height of a multi-line control, in lines of text. Ignored when
+   * not {@link multiline}. Default 3 on the web; on a device, where an unset
+   * height grows with its content, React Native's `TextInput.rows`.
+   */
+  rows?: FormProp<number>;
+  /**
    * The input's type. Default `text`. `date`, `datetime` and `time` are picked, not typed, and
    * their values are the same strings on every platform: a calendar date `2024-03-05`, an
    * instant `2024-03-05T00:30:00.000Z`, a time of day `10:30:00`. The web draws the browser's

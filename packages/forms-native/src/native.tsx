@@ -537,6 +537,8 @@ function NativeTextField(p: TextFieldRenderProps): Rendered {
   const ctl = useTextInput(p.field);
   const placeholder = getProp(ctl.rc, p.placeholder);
   const multiline = !!getProp(ctl.rc, p.multiline);
+  // Only when set: a device's multi-line field has always grown with its content.
+  const rows = multiline ? getProp(ctl.rc, p.rows) : undefined;
   const inputMode = getProp(ctl.rc, p.inputMode);
   const maxLength = getProp(ctl.rc, p.maxLength);
   const count = countText(ctl.value, getProp(ctl.rc, p.showCount), maxLength);
@@ -642,6 +644,9 @@ function NativeTextField(p: TextFieldRenderProps): Rendered {
             // a touch on a date's box goes to the picker, not into a keyboard
             {...(dateMode ? { onPressIn: openPicker, showSoftInputOnFocus: false } : {})}
             multiline={multiline}
+            // `rows`, which React Native reads before `numberOfLines` (deprecated on
+            // react-native-web, which warns), is missing from its TypeScript types.
+            {...(rows !== undefined ? ({ rows } as object) : {})}
             maxLength={maxLength}
             inputMode={inputMode}
             // The keyboard's submit key submits the form, as Enter does on

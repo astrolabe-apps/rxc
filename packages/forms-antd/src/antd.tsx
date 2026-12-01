@@ -506,6 +506,7 @@ function AntTextField(p: TextFieldRenderProps): Rendered {
   const DateControl = useDateInput();
   const dateMode = dateModeOf(inputType);
   const multiline = !!getProp(ctl.rc, p.multiline);
+  const rows = getProp(ctl.rc, p.rows) ?? 3;
   const inputMode = getProp(ctl.rc, p.inputMode);
   const autoComplete = getProp(ctl.rc, p.autoComplete);
   const maxLength = getProp(ctl.rc, p.maxLength);
@@ -561,7 +562,7 @@ function AntTextField(p: TextFieldRenderProps): Rendered {
           if (DateControl && dateMode && !s.multiline)
             return drawDateInput(DateControl, dateMode, slot, ctl, { placeholder, className: common.className, style: common.style });
           return s.multiline ? (
-            <textarea {...common} rows={3} />
+            <textarea {...common} rows={rows} />
           ) : (
             dateMode ? (
               // The browser's own picker, its value converted: `datetime-local` has no zone.
