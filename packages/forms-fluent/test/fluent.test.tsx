@@ -25,6 +25,7 @@ import {
   fieldLabelId,
   fieldHelpId,
   FormLooksProvider,
+  FieldDefaults,
 } from "@rx-controls/forms-react";
 import { FluentLooksProvider, fluentRenderers } from "../src/index";
 
@@ -72,6 +73,49 @@ const set = <V,>(c: { value: V } | object, v: V) =>
   act(() => ctx.update((wc) => wc.setValue(c as never, v as never)));
 
 describe("Fluent", () => {
+  for (const orientation of ["horizontal", "vertical"] as const)
+    it(`lays a labelEnd field's InfoLabel out as Field lays a plain label, ${orientation}`, () => {
+      mount(
+        <FieldDefaults orientation={orientation}>
+          <TextField field={ctx.newControl("")} id="plain" label="Plain" helpText="Below" />
+          <TextField field={ctx.newControl("")} id="end" label="End" helpText="Beside" helpPlacement="labelEnd" />
+        </FieldDefaults>,
+      );
+      const plain = document.getElementById(fieldLabelId("plain"))!;
+      const info = document.getElementById(fieldLabelId("end"))!.closest(".fui-InfoLabel") as HTMLElement;
+      expect(info).not.toBeNull();
+      // Field's label slot (its class and its orientation's styles) on the
+      // InfoLabel's root, the element Field lays beside or above the control.
+      const css = (e: Element) => getComputedStyle(e);
+      for (const e of [plain, info]) expect(e.classList).toContain("fui-Field__label");
+      for (const k of ["paddingTop", "paddingBottom", "marginRight", "marginBottom", "gridRowStart", "gridColumnStart"] as const)
+        expect([k, css(info)[k]]).toEqual([k, css(plain)[k]]);
+      // Not vacuous: Field's orientation styles do resolve here.
+      if (orientation === "horizontal") expect(css(info).marginRight).not.toBe("");
+      else expect(css(info).marginBottom).not.toBe("");
+    });
+
+  it("keeps a look's label style beside Field's classes on a labelEnd field's InfoLabel", () => {
+    act(() =>
+      root.render(
+        <ControlContextProvider value={ctx}>
+          <FormProvider renderers={fluentRenderers}>
+            <FluentLooksProvider looks={{ field: { styled: { label: { fontStyle: "italic" } } } }}>
+              <Form>
+                <FieldDefaults orientation="horizontal">
+                  <TextField field={ctx.newControl("")} id="end" label="End" helpText="Beside" helpPlacement="labelEnd" look="styled" />
+                </FieldDefaults>
+              </Form>
+            </FluentLooksProvider>
+          </FormProvider>
+        </ControlContextProvider>,
+      ),
+    );
+    const info = document.getElementById(fieldLabelId("end"))!.closest(".fui-InfoLabel") as HTMLElement;
+    expect(info.classList).toContain("fui-Field__label");
+    expect(info.style.fontStyle).toBe("italic");
+    });
+
   it("draws a named field look on a text field, a select, a radio group, a check list, a checkbox and a display-only field", () => {
     const options = [
       { name: "One", value: "1" },

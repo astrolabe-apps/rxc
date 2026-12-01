@@ -11,6 +11,17 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Fixed
+
+- forms-fluent: a field with `helpPlacement="labelEnd"` lost Fluent `Field`'s label styles. Its
+  `InfoLabel` replaced the classes `Field` gives its label (`fui-Field__label` and the orientation
+  styles) with the look's, so beside its control it sat off-centre and hard against it. It now
+  keeps both and lines up exactly as a plain label, in either orientation. An app that patched
+  this with CSS (`.fui-Field > .fui-InfoLabel { align-self: center; margin-right: … }`) can drop
+  the rule.
+
 ## 0.1.0-alpha.14
 
 ### Added

@@ -43,6 +43,7 @@ import {
   useThemeClassName,
   webLightTheme,
   Link as FluentLink,
+  mergeClasses,
 } from "@fluentui/react-components";
 import { useReactive, type Rendered } from "@rx-controls/react";
 import {
@@ -307,16 +308,19 @@ function FluentFieldShell(p: FieldShellProps) {
               htmlFor: p.labelAs === "legend" ? undefined : p.id,
               required: p.required,
               disabled: p.disabled,
+              // `props` is the label slot as Field resolved it: the id, `for`,
+              // required and disabled above, and Field's label classes
+              // (`fui-Field__label`, its orientation and size styles) merged
+              // with the look's — so the InfoLabel lines up exactly as a plain
+              // label does. Fluent's own InfoLabel-in-Field pattern spreads
+              // them as they are; overriding `className` or `style` here
+              // drops Field's layout.
               children: labelEnd
-                ? (_: unknown, props: object) => (
+                ? (_: unknown, props: { className?: string; style?: CSSProperties }) => (
                     <InfoLabel
                       {...props}
-                      id={fieldLabelId(p.id)}
-                      htmlFor={p.labelAs === "legend" ? undefined : p.id}
-                      required={p.required}
-                      disabled={p.disabled}
-                      className={labelClass}
-                      style={fieldLook?.label}
+                      className={mergeClasses(props.className, labelClass)}
+                      style={mergeCss(props.style, fieldLook?.label)}
                       info={{ children: p.helpText }}
                       infoButton={{ ...helpWords, "aria-label": helpButtonName("Help", p.label, p.helpLabel) }}
                     >
