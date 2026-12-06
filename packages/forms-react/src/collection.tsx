@@ -251,6 +251,7 @@ export function collectionRenderer<T, P extends object = {}>(
       error: state.touched && own.length ? own[0] : undefined,
       helpText: getProp(rc, props.helpText),
       helpPlacement: getProp(rc, props.helpPlacement),
+      errorPlacement: getProp(rc, props.errorPlacement),
       helpLabel: getProp(rc, props.helpLabel),
       startIcon: getProp(rc, props.startIcon),
       endIcon: getProp(rc, props.endIcon),

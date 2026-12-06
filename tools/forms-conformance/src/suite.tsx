@@ -41,6 +41,7 @@ import {
   type ValidationScope,
   DateInputProvider,
   type DateInputProps,
+  FieldDefaults,
 } from "@rx-controls/forms-react";
 import { JsonForm } from "@rx-controls/forms-json";
 import { Stars } from "./widgets/Stars.js";
@@ -94,6 +95,12 @@ export interface Implementation {
      * `date.picker` — not from `DateInputProvider` and the browser's own inputs.
      */
     pickersFromTheme?: boolean;
+    /**
+     * No hover to show a tooltip on: `errorPlacement: "tooltip"` draws the
+     * error below the control, as `below` does (React Native). The control
+     * is still invalid and described by it.
+     */
+    noTooltips?: boolean;
   };
 }
 
@@ -177,6 +184,18 @@ export function describeConformance(impl: Implementation): void {
         if ((e as HTMLElement).hidden || getComputedStyle(e).display === "none")
           return false;
       return true;
+    };
+    // Visually hidden: in the tree, clipped to nothing — by an inline style
+    // or a library's screen-reader-only class.
+    const clipped = (el: Element | null) => {
+      for (let e = el; e; e = e.parentElement) {
+        const st = (e as HTMLElement).style;
+        if (st?.clipPath === "inset(50%)" || /^rect\(0/.test(st?.clip ?? ""))
+          return true;
+        if (/\b(sr-only|visually-hidden|visuallyhidden)\b/.test(e.className.toString()))
+          return true;
+      }
+      return false;
     };
     const buttonNamed = (name: string) =>
       [...document.querySelectorAll("button")].find(
@@ -479,18 +498,6 @@ export function describeConformance(impl: Implementation): void {
         { name: "Ay", value: "a" },
         { name: "Bee", value: "b" },
       ];
-      // Visually hidden: in the tree, clipped to nothing — by an inline style
-      // or a library's screen-reader-only class.
-      const clipped = (el: Element | null) => {
-        for (let e = el; e; e = e.parentElement) {
-          const st = (e as HTMLElement).style;
-          if (st?.clipPath === "inset(50%)" || /^rect\(0/.test(st?.clip ?? ""))
-            return true;
-          if (/\b(sr-only|visually-hidden|visuallyhidden)\b/.test(e.className.toString()))
-            return true;
-        }
-        return false;
-      };
       const cases: [string, (c: Control<any>) => ReactNode][] = [
         ["text", (c) => <TextField field={c} id="f" label="Text name" hideLabel required helpText="Help" />],
         ["select", (c) => <SelectField field={c} id="f" label="Select name" hideLabel options={opts} required helpText="Help" />],
@@ -519,6 +526,81 @@ export function describeConformance(impl: Implementation): void {
         );
         expect([kind, drawn.length]).toEqual([kind, 0]);
         act(() => root.render(null));
+      }
+    });
+
+    it("shows a field's error in a tooltip on its control, still its description (errorPlacement)", async () => {
+      const opts = [
+        { name: "Ay", value: "a" },
+        { name: "Bee", value: "b" },
+      ];
+      const cases: [string, (c: Control<any>) => ReactNode][] = [
+        // A region's default, as a table opts in.
+        ["text", (c) => (
+          <FieldDefaults errorPlacement="tooltip">
+            <TextField field={c} id="f" label="Amount" required requiredMessage="Needed" helpText="Help" />
+          </FieldDefaults>
+        )],
+        // A field's own.
+        ["select", (c) => <SelectField field={c} id="f" label="Pick" options={opts} required requiredMessage="Needed" errorPlacement="tooltip" />],
+      ];
+      // The error's words drawn where they can be seen: not clipped, not hidden.
+      const shown = () =>
+        [...document.querySelectorAll("*")].filter(
+          (e) =>
+            !clipped(e) &&
+            onScreen(e) &&
+            [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.includes("Needed")),
+        ).length;
+      // Never a live region: the description reads it with the field.
+      const live = () =>
+        [...document.querySelectorAll('[role="alert"], [role="status"], [aria-live]')].filter((e) =>
+          e.textContent?.includes("Needed"),
+        ).length;
+      for (const [kind, ui] of cases) {
+        const c = ctx.newControl<unknown>(undefined);
+        mount(ui(c));
+        act(() => ctx.update((wc) => wc.setTouched(c, true)));
+        const control = byId("f")!;
+        // Invalid and described by the error, whatever the placement.
+        expect([kind, control.getAttribute("aria-invalid"), texts(control.getAttribute("aria-describedby")!)]).toEqual([
+          kind,
+          "true",
+          "Needed",
+        ]);
+        expect([kind, live()]).toEqual([kind, 0]);
+        if (impl.limits?.noTooltips) {
+          // Drawn below, as `below` would.
+          expect([kind, shown()]).toEqual([kind, 1]);
+        } else {
+          // Not in place: only the hidden copy, until hovered or focused.
+          expect([kind, shown()]).toEqual([kind, 0]);
+          act(() => {
+            control.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+          });
+          await flush(20);
+          expect([kind, "hover", shown()]).toEqual([kind, "hover", 1]);
+          act(() => {
+            control.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: document.body }));
+            control.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+          });
+          await flush(20);
+          expect([kind, "focus", shown()]).toEqual([kind, "focus", 1]);
+          expect([kind, live()]).toEqual([kind, 0]);
+        }
+        // Answered: the error goes, tooltip and description both.
+        set(c, kind === "text" ? "x" : "a");
+        await flush(20);
+        // The same control node throughout: the tooltip's anchor does not
+        // come and go with the error.
+        expect([kind, byId("f") === control]).toEqual([kind, true]);
+        expect([kind, control.getAttribute("aria-invalid") === "true", text().includes("Needed")]).toEqual([
+          kind,
+          false,
+          false,
+        ]);
+        act(() => root.render(null));
+        await flush(20);
       }
     });
 

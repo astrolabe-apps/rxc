@@ -19,7 +19,11 @@ beforeEach(() => mounts.clear());
 /** The shell: shows the orientation it was handed. */
 function ProbeShell(p: FieldShellProps) {
   return (
-    <div data-shell={p.id} data-orientation={p.orientation ?? "default"}>
+    <div
+      data-shell={p.id}
+      data-orientation={p.orientation ?? "default"}
+      data-error-placement={p.errorPlacement ?? "default"}
+    >
       {p.children}
     </div>
   );
@@ -30,7 +34,7 @@ function widget(name: string, shell: Partial<FieldShellProps> = {}) {
   function W(p: FieldRenderProps<unknown>) {
     const Shell = useFieldShell();
     return (
-      <Shell id={p.id} widget={name} label={p.label} {...shell}>
+      <Shell id={p.id} widget={name} label={p.label} errorPlacement={p.errorPlacement} {...shell}>
         <input id={p.id} />
       </Shell>
     );
@@ -57,6 +61,8 @@ function mount(ui: ReactNode) {
     </FormProvider>,
   );
 }
+const placement = (id: string) =>
+  dom.container.querySelector(`[data-shell="${id}"]`)?.getAttribute("data-error-placement");
 const orientation = (id: string) =>
   dom.container.querySelector(`[data-shell="${id}"]`)?.getAttribute("data-orientation");
 
@@ -190,5 +196,73 @@ describe("FieldDefaults", () => {
     act(() => flip());
     expect(orientation("text")).toBe("vertical");
     expect(dom.container.querySelector("#text")).toBe(input);
+  });
+
+  describe("errorPlacement", () => {
+    const c = () => dom.ctx.newControl<unknown>(undefined);
+
+    it("hands the shell nothing without a provider or a field's own", () => {
+      mount(<Text id="text" field={c()} />);
+      expect(placement("text")).toBe("default");
+    });
+
+    it("applies the provider's to every widget below", () => {
+      mount(<FieldDefaults errorPlacement="tooltip">{all()}</FieldDefaults>);
+      for (const id of ["text", "select", "radio", "check", "checkList", "mine"])
+        expect([id, placement(id)]).toEqual([id, "tooltip"]);
+    });
+
+    it("lets a field's own win over the provider, and applies it with no provider", () => {
+      mount(
+        <>
+          <FieldDefaults errorPlacement="tooltip">
+            <Text id="below" field={c()} errorPlacement="below" />
+            <Select id="derived" field={c()} errorPlacement={() => "below"} />
+            <Text id="inherits" field={c()} errorPlacement={undefined} />
+          </FieldDefaults>
+          <Text id="alone" field={c()} errorPlacement="tooltip" />
+        </>,
+      );
+      expect(placement("below")).toBe("below");
+      expect(placement("derived")).toBe("below");
+      expect(placement("inherits")).toBe("tooltip");
+      expect(placement("alone")).toBe("tooltip");
+    });
+
+    it("nests: an inner provider overrides the outer, and inherits it when unset", () => {
+      mount(
+        <FieldDefaults errorPlacement="tooltip" orientation="horizontal">
+          <Text id="outer" field={c()} />
+          <FieldDefaults errorPlacement="below">
+            <Text id="inner" field={c()} />
+          </FieldDefaults>
+          <FieldDefaults orientation="vertical">
+            <Text id="unset" field={c()} />
+          </FieldDefaults>
+        </FieldDefaults>,
+      );
+      expect(placement("outer")).toBe("tooltip");
+      expect(placement("inner")).toBe("below");
+      expect([placement("unset"), orientation("unset")]).toEqual(["tooltip", "vertical"]);
+    });
+
+    it("re-renders the shells when the provider moves, without remounting the widgets", () => {
+      let flip!: () => void;
+      function Toggle({ children }: { children: ReactNode }) {
+        const [e, setE] = useState<FieldDefaultsProps["errorPlacement"]>("tooltip");
+        flip = () => setE((x) => (x === "tooltip" ? "below" : "tooltip"));
+        return <FieldDefaults errorPlacement={e}>{children}</FieldDefaults>;
+      }
+      mount(
+        <Toggle>
+          <Text id="text" field={c()} />
+        </Toggle>,
+      );
+      const input = dom.container.querySelector("#text");
+      expect(placement("text")).toBe("tooltip");
+      act(() => flip());
+      expect(placement("text")).toBe("below");
+      expect(dom.container.querySelector("#text")).toBe(input);
+    });
   });
 });

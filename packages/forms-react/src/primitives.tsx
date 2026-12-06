@@ -11,7 +11,7 @@ import type { IconSpec } from "./icons.js";
 import { useRenderers } from "./registry.js";
 import type { FieldController, FocusTarget } from "./controllers.js";
 import type { CountFormat } from "./widgets.js";
-import type { HelpPlacement } from "./field.js";
+import type { ErrorPlacement, HelpPlacement } from "./field.js";
 import { useShellWithDefaults, type FieldOrientation } from "./fieldDefaults.js";
 
 /**
@@ -124,6 +124,19 @@ export interface FieldShellProps {
   helpLabel?: ReactNode;
   /** The error to show, under id {@link fieldErrorId}. */
   error?: ReactNode;
+  /**
+   * Where the error is drawn. `below` (the default): under the control.
+   * `tooltip`: in a tooltip anchored to the control, shown while it is
+   * hovered or has keyboard focus and only while there is an error — so a
+   * table of fields keeps one row height. The control keeps its invalid
+   * chrome. The error element itself stays rendered under
+   * {@link fieldErrorId}, visually hidden (never `display: none` or
+   * `aria-hidden`), so the control's description is the same either way;
+   * the tooltip is extra, out of the accessibility tree and not a live
+   * region, so nothing is announced twice. Resolved before the shell is
+   * called: the field's own, else the nearest {@link FieldDefaults}'.
+   */
+  errorPlacement?: ErrorPlacement;
   /**
    * A character count to draw with the field (`TextField`'s `showCount`,
    * through {@link countText}), under id {@link fieldCountId} — which

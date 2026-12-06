@@ -97,6 +97,8 @@ import {
   RequiredNote,
   requiredDescribedBy,
   labelEndHelp,
+  errorTooltip,
+  useTooltipTrigger,
   visuallyHiddenStyle,
   mergeCss,
   portableCss,
@@ -248,6 +250,14 @@ function AntFieldShell(p: FieldShellProps) {
       </Button>
     </AntTooltip>
   );
+  // `tooltip` error: Ant's Tooltip on the control in the error colour, the
+  // item still `error` (its red frame); the error itself stays rendered,
+  // visually hidden, under its id — the control's description.
+  const tooltip = errorTooltip(p);
+  // The anchor stays while the placement is `tooltip`, error or not, so the
+  // control keeps its node as an error comes and goes.
+  const control =
+    p.errorPlacement === "tooltip" ? <AntErrorTooltip error={p.error}>{p.children}</AntErrorTooltip> : p.children;
   const ownLabel = labelEnd && p.labelPosition !== "after" && p.label != null && !p.hideLabel;
   // A label beside its control (a checkbox's `labelPosition: "before"`) when
   // the shell draws the label row itself: the row and the control on one
@@ -273,9 +283,9 @@ function AntFieldShell(p: FieldShellProps) {
       // Form.Item renders `help` under ids of its own; the contract's ids
       // (what every control's aria-describedby names) go on a span inside.
       help={
-        p.error ? (
+        p.error && !tooltip ? (
           <span id={fieldErrorId(p.id)}>{p.error}</span>
-        ) : p.helpText && !labelEnd ? (
+        ) : p.error ? undefined : p.helpText && !labelEnd ? (
           <span id={fieldHelpId(p.id)}>{p.helpText}</span>
         ) : undefined
       }
@@ -306,6 +316,14 @@ function AntFieldShell(p: FieldShellProps) {
       {labelEnd && (
         <span id={fieldHelpId(p.id)} style={visuallyHiddenStyle}>
           {p.helpText}
+        </span>
+      )}
+      {p.errorPlacement === "tooltip" && (
+        // Always there under `tooltip`, its id only while there is an error:
+        // Form.Item flattens its children, so an element coming and going
+        // here would move the control and remount it.
+        <span id={tooltip ? fieldErrorId(p.id) : undefined} style={visuallyHiddenStyle}>
+          {tooltip && p.error}
         </span>
       )}
       {ownLabel && !beside && (
@@ -341,14 +359,14 @@ function AntFieldShell(p: FieldShellProps) {
             </label>
           )}
           {helpButton}
-          {p.children}
+          {control}
         </>
       ) : p.labelPosition === "after" ? (
         // Ant's own checkbox takes its label as a child, which a shell cannot
         // reach into — so the trailing label is a sibling <label> instead,
         // the same bill the frame pays.
         <Flex align="center" gap={8}>
-          {p.children}
+          {control}
           <label
             htmlFor={p.id}
             id={fieldLabelId(p.id)}
@@ -380,12 +398,12 @@ function AntFieldShell(p: FieldShellProps) {
             </label>
             {helpButton}
           </Flex>
-          {p.children}
+          {control}
         </Flex>
       ) : (
         <>
           {p.label == null && helpButton}
-          {p.children}
+          {control}
         </>
       )}
     </Form.Item>
@@ -398,6 +416,32 @@ function AntFieldShell(p: FieldShellProps) {
 // an Ant frame that hosts the contract's render prop cannot *be* `<Input>` —
 // it has to restate the affix wrapper from theme tokens, and its chrome goes
 // on the control through `style`: there is no class to put a runtime token in.
+
+/**
+ * A field's error in Ant's Tooltip, in the error colour, opened by
+ * `useTooltipTrigger` (hover and focus) as every web implementation's is.
+ * The tooltip hangs from an overlay over the control rather than wrapping
+ * it, and is mounted only while there is an error: Ant keeps a closed popup
+ * and holds its old words through the leave motion, so unmounting is how the
+ * error goes with it — and the control, beside the overlay, never moves.
+ */
+function AntErrorTooltip({ error, children }: { error: ReactNode; children: ReactNode }) {
+  const { token } = theme.useToken();
+  const [shown, handlers] = useTooltipTrigger();
+  return (
+    <div style={{ position: "relative" }} {...handlers}>
+      {children}
+      {!noContent(error) && (
+        <AntTooltip title={error} open={shown} color={token.colorError} placement="bottomLeft" arrow>
+          <span
+            aria-hidden="true"
+            style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+          />
+        </AntTooltip>
+      )}
+    </div>
+  );
+}
 
 function AntInputFrame(p: InputFrameProps) {
   const css = useCss();
@@ -526,6 +570,7 @@ function AntTextField(p: TextFieldRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -628,6 +673,7 @@ function AntDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -669,6 +715,7 @@ function AntCheckbox(p: CheckboxRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -723,6 +770,7 @@ function AntCheckList(p: CheckListRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -1104,6 +1152,7 @@ function AntSelect(p: SelectRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -1177,6 +1226,7 @@ function AntRadio(p: RadioRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}

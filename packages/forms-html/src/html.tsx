@@ -70,6 +70,8 @@ import {
   RequiredNote,
   requiredDescribedBy,
   labelEndHelp,
+  errorTooltip,
+  useTooltipTrigger,
   visuallyHiddenStyle,
   RichTextDom,
   ImageDom,
@@ -103,6 +105,8 @@ function shellOf(theme: HtmlTheme, widget: string | undefined): ShellTheme {
       ...theme.shell,
       ...(over as Partial<ShellTheme>),
       required: { ...theme.shell.required, ...over.required },
+      helpButton: { ...theme.shell.helpButton, ...over.helpButton } as ShellTheme["helpButton"],
+      errorTooltip: { ...theme.shell.errorTooltip, ...over.errorTooltip },
     };
     cache.set(widget!, merged);
   }
@@ -182,6 +186,23 @@ function HtmlFieldShell(p: FieldShellProps) {
         {p.helpLabel != null && <span className={t.helpButton.labelClassName}>{p.helpLabel}</span>}
       </button>
     ));
+  // `tooltip` error: the control in an anchor that shows the error while it
+  // is hovered or focused. The error element stays below, visually hidden,
+  // so the control is described by it either way; the tooltip is extra.
+  const tooltip = errorTooltip(p);
+  const RenderTooltip = t.renderErrorTooltip;
+  // The anchor stays while the placement is `tooltip`, error or not, so the
+  // control keeps its node as an error comes and goes.
+  const control = (inLabel: boolean) =>
+    p.errorPlacement !== "tooltip" ? (
+      p.children
+    ) : RenderTooltip ? (
+      <RenderTooltip error={p.error}>{p.children}</RenderTooltip>
+    ) : (
+      <ErrorTooltip className={t.errorTooltip} error={p.error} inLabel={inLabel}>
+        {p.children}
+      </ErrorTooltip>
+    );
   const withHelp = (label: ReactNode) =>
     labelEnd ? (
       <div className={t.labelRow}>
@@ -214,13 +235,13 @@ function HtmlFieldShell(p: FieldShellProps) {
             {p.label}
           </Label>
           {helpButton}
-          <div className={t.control}>{p.children}</div>
+          <div className={t.control}>{control(false)}</div>
         </>
       ) : hasLabel && after ? (
         // The label wraps the control, which is how html does a trailing one.
         withHelp(
           <label className={t.labelAfter} id={fieldLabelId(p.id)}>
-            {p.children}
+            {control(true)}
             {labelText}
           </label>,
         )
@@ -239,7 +260,7 @@ function HtmlFieldShell(p: FieldShellProps) {
                 </Label>,
               )
             : helpButton}
-          <div className={t.control}>{p.children}</div>
+          <div className={t.control}>{control(false)}</div>
         </>
       )}
       <RequiredNote
@@ -265,7 +286,11 @@ function HtmlFieldShell(p: FieldShellProps) {
         )
       )}
       {p.error &&
-        (t.renderError ? (
+        (tooltip ? (
+          <p id={fieldErrorId(p.id)} style={visuallyHiddenStyle}>
+            {p.error}
+          </p>
+        ) : t.renderError ? (
           t.renderError(p.error, fieldErrorId(p.id))
         ) : (
           <p className={t.error} id={fieldErrorId(p.id)}>
@@ -278,6 +303,43 @@ function HtmlFieldShell(p: FieldShellProps) {
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * The default error tooltip: an anchor around the control, the tooltip under
+ * it while the anchor is hovered or has focus inside. Positioned by inline
+ * style, so it works with no stylesheet; the theme's classes are its looks.
+ * Out of the accessibility tree and not a live region: the shell's hidden
+ * error already describes the control.
+ */
+function ErrorTooltip(p: {
+  className: HtmlTheme["shell"]["errorTooltip"];
+  error: ReactNode;
+  inLabel: boolean;
+  children: ReactNode;
+}) {
+  const [shown, handlers] = useTooltipTrigger();
+  // Inside a trailing label only phrasing content is allowed.
+  const Anchor = p.inLabel ? "span" : "div";
+  return (
+    <Anchor
+      className={p.className.anchor}
+      style={{ position: "relative", ...(p.inLabel && { display: "inline-flex" }) }}
+      {...handlers}
+    >
+      {p.children}
+      {shown && !noContent(p.error) && (
+        <span
+          className={p.className.className}
+          aria-hidden="true"
+          data-error-tooltip=""
+          style={{ position: "absolute", top: "100%", insetInlineStart: 0, zIndex: 10, display: "block" }}
+        >
+          {p.error}
+        </span>
+      )}
+    </Anchor>
   );
 }
 
@@ -395,6 +457,7 @@ function HtmlTextField(p: TextFieldRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -501,6 +564,7 @@ function HtmlDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -540,6 +604,7 @@ function HtmlCheckbox(p: CheckboxRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -597,6 +662,7 @@ function HtmlRadio(p: RadioRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -669,6 +735,7 @@ function HtmlCheckList(p: CheckListRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -940,6 +1007,7 @@ function HtmlSelect(p: SelectRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}

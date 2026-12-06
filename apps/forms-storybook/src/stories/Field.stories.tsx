@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useControl, useReactive, type Rendered } from "@rx-controls/react";
 import {
@@ -350,3 +351,74 @@ function Beside() {
  * `orientation` wins (Notes).
  */
 export const LabelsBeside: Story = { render: () => <Beside /> };
+
+const positive = (v: string) =>
+  v.trim() === "" ? "Enter a value" : Number(v) > 0 ? undefined : "Must be more than 0";
+
+/** A table of numeric fields, one row per segment, every cell a field with its label hidden. */
+function SegmentTable({ title }: { title: string }) {
+  const { rendered, update } = useReactive();
+  const rows = useControl([
+    { span: "120", sag: "-2", tension: "" },
+    { span: "abc", sag: "3.5", tension: "18" },
+  ]);
+  // Touched from the start, so the errors show without leaving each cell.
+  useEffect(() => update((wc) => wc.setTouched(rows, true)), [rows, update]);
+  const columns = [
+    ["span", "Span (m)"],
+    ["sag", "Sag (m)"],
+    ["tension", "Tension (kN)"],
+  ] as const;
+  const grid = {
+    display: "grid",
+    gridTemplateColumns: "6rem repeat(3, 9rem)",
+    gap: 8,
+    alignItems: "start",
+  } as const;
+  return rendered(
+    <div style={{ marginBottom: 24 }}>
+      <strong>{title}</strong>
+      <div style={{ ...grid, fontSize: 13, fontWeight: 600, marginTop: 8 }}>
+        <span>Segment</span>
+        {columns.map(([, label]) => (
+          <span key={label}>{label}</span>
+        ))}
+      </div>
+      {rows.elementsNow.map((row, i) => (
+        <div key={i} style={{ ...grid, marginTop: 8 }}>
+          <span style={{ paddingTop: 6 }}>{i + 1}</span>
+          {columns.map(([key, label]) => (
+            <TextField
+              key={key}
+              field={row.fields[key]}
+              label={`${label}, segment ${i + 1}`}
+              hideLabel
+              inputMode="decimal"
+              validate={positive}
+            />
+          ))}
+        </div>
+      ))}
+    </div>,
+  );
+}
+
+function ErrorTooltips() {
+  return (
+    <>
+      <FieldDefaults errorPlacement="tooltip">
+        <SegmentTable title='errorPlacement="tooltip" — the rows keep their height' />
+      </FieldDefaults>
+      <SegmentTable title="Default — each error below its cell" />
+    </>
+  );
+}
+
+/**
+ * `FieldDefaults errorPlacement="tooltip"`: a table of numeric fields whose
+ * errors show in a tooltip on the cell while it is hovered or focused, so
+ * every row keeps one height — the invalid frame stays, and each input is
+ * still described by its error. Below it, the same table with the default
+ * placement.
+ */
+export const ErrorTooltipsInATable: Story = { render: () => <ErrorTooltips /> };

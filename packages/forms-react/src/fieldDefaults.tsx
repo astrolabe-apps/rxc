@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import type { FieldShellProps } from "./primitives.js";
+import type { ErrorPlacement } from "./field.js";
 
 /**
  * Where a field's label sits: above its control (`vertical`) or beside it
@@ -37,12 +38,20 @@ export interface FieldDefaultsProps {
    * widget by widget.
    */
   widgets?: Readonly<Record<string, FieldOrientation | undefined>>;
+  /**
+   * Where the error of every field below is drawn: `below` the control, or
+   * in a `tooltip` on it — a table of fields keeps one row height, opting in
+   * once. A field's own `errorPlacement` wins. Unset: the enclosing
+   * provider's, else `below`. See {@link FieldShellProps.errorPlacement}.
+   */
+  errorPlacement?: ErrorPlacement;
   /** Everything below. */
   children: ReactNode;
 }
 
 interface FieldDefaultsValue {
   orientation?: FieldOrientation;
+  errorPlacement?: ErrorPlacement;
   widgets?: Readonly<Record<string, FieldOrientation | undefined>>;
   /** A field's own `orientation`, for its widget's shell alone. */
   field?: FieldOrientation;
@@ -51,8 +60,9 @@ interface FieldDefaultsValue {
 const FieldDefaultsContext = createContext<FieldDefaultsValue | null>(null);
 
 /**
- * Set the default orientation — label above or beside the control — for the
- * field shells below, under every implementation. Nests: a provider inside
+ * Set the default orientation — label above or beside the control — and
+ * where errors are drawn, for the field shells below, under every
+ * implementation. Nests: a provider inside
  * another (a dialog, a section) overrides it for its own region.
  *
  * What a shell is drawn with, first that applies:
@@ -63,6 +73,9 @@ const FieldDefaultsContext = createContext<FieldDefaultsValue | null>(null);
  * 4. the nearest provider's `orientation`, if the widget can take a label
  *    beside it ({@link FieldShellProps.besideLabel});
  * 5. the implementation's default, `vertical`.
+ *
+ * Where its error is drawn: the field's own `errorPlacement`, else the
+ * nearest provider's, else `below`.
  *
  * ```tsx
  * <FieldDefaults orientation="horizontal">
@@ -76,6 +89,7 @@ const FieldDefaultsContext = createContext<FieldDefaultsValue | null>(null);
 export function FieldDefaults({
   orientation,
   widgets,
+  errorPlacement,
   children,
 }: FieldDefaultsProps): ReactNode {
   const outer = useContext(FieldDefaultsContext);
@@ -91,9 +105,10 @@ export function FieldDefaults({
     () => ({
       orientation: orientation ?? outer?.orientation,
       widgets: widgets ? { ...outer?.widgets, ...widgets } : outer?.widgets,
+      errorPlacement: errorPlacement ?? outer?.errorPlacement,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [outer?.orientation, outer?.widgets, orientation, widgetsKey],
+    [outer?.orientation, outer?.widgets, outer?.errorPlacement, orientation, widgetsKey, errorPlacement],
   );
   return (
     <FieldDefaultsContext.Provider value={value}>
@@ -173,8 +188,10 @@ function shellWithDefaults(
   let wrapped = withDefaults.get(Shell);
   if (!wrapped) {
     const W = (p: FieldShellProps) => {
-      const orientation = resolveFieldOrientation(p, useContext(FieldDefaultsContext));
-      return <Shell {...p} orientation={orientation} />;
+      const defaults = useContext(FieldDefaultsContext);
+      const orientation = resolveFieldOrientation(p, defaults);
+      const errorPlacement = p.errorPlacement ?? defaults?.errorPlacement;
+      return <Shell {...p} orientation={orientation} errorPlacement={errorPlacement} />;
     };
     W.displayName = `FieldDefaults(${Shell.displayName ?? Shell.name ?? "fieldShell"})`;
     wrapped = W;

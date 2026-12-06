@@ -42,6 +42,7 @@ function SwitchImpl(p: FieldRenderProps<boolean | undefined | null> & { displayL
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}

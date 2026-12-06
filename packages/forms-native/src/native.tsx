@@ -602,6 +602,7 @@ function NativeTextField(p: TextFieldRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       count={count}
@@ -718,6 +719,7 @@ function NativeCheckbox(p: CheckboxRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -791,6 +793,7 @@ function NativeRadio(p: RadioRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -872,6 +875,7 @@ function NativeCheckList(p: CheckListRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -958,6 +962,7 @@ function NativeSelect(p: SelectRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -1067,6 +1072,7 @@ function NativeDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -1904,6 +1910,7 @@ function NativeElements(p: CollectionRenderProps<unknown>) {
       required={p.required}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -1968,6 +1975,7 @@ function NativeFeed(p: FeedRenderProps<unknown>) {
       required={p.required}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}

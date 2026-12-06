@@ -391,6 +391,7 @@ interface FieldProps<T> {
   validate?: Validator<T> | Record<string, Validator<T>>;
   helpText?: FormProp<ReactNode>;
   helpPlacement?: FormProp<"below" | "labelEnd">;
+  errorPlacement?: FormProp<"below" | "tooltip" | undefined>;  // unset: the nearest FieldDefaults'
   helpLabel?: FormProp<ReactNode>;               // the words on the labelEnd button, and its name
   startIcon?: FormProp<ReactNode>;
   endIcon?: FormProp<ReactNode>;
@@ -408,6 +409,7 @@ interface FieldRenderProps<T> {
   error?: ReactNode;                             // resolved by the boundary (built)
   helpText?: ReactNode;
   helpPlacement?: HelpPlacement;
+  errorPlacement?: ErrorPlacement;               // the field's own; the shell resolves the default
   helpLabel?: ReactNode;
   startIcon?: ReactNode;
   endIcon?: ReactNode;
@@ -1115,6 +1117,22 @@ Precedence: the widget's own `orientation` (a checkbox's `labelPosition="before"
 can take it, then the implementation's `vertical`. Providers nest. Outside any provider
 `useFieldShell()` returns the shell itself, so an app without one renders exactly as before. It
 replaced an app-side `fieldShell` override keyed on widget names.
+
+**`errorPlacement` rides the same path (built).** `"below"` (the default) or `"tooltip"`: the
+error in a tooltip on the control, shown while it is hovered or focused, so a table of fields keeps
+one row height. It is a region default first — `<FieldDefaults errorPlacement="tooltip">` around a
+table, the field's own `errorPlacement` over it, inner providers over outer — resolved in the same
+`useFieldShell()` wrapper as `orientation`, so a widget only forwards `p.errorPlacement` to its
+shell, as it does `helpPlacement`. Like `labelEnd` help, the placement changes what is seen and
+nothing that is read: the error is still rendered under `fieldErrorId`, visually hidden, so the
+control's `aria-describedby` and `aria-invalid` are the same either way, and the tooltip is extra —
+out of the accessibility tree (`inaccessible` under Fluent; MUI kept from naming its anchor) and
+never a live region. The help still gives way to an error. The anchor around the control stays
+while the placement is `tooltip`, error or not: wrapping only while there was an error remounted
+the control as one came and went (the conformance case pins the node). Every web implementation
+opens its tooltip from one shared trigger (`useTooltipTrigger`, hover and focus of any kind), not
+its library's listeners — MUI's shows only on `:focus-visible`. React Native has no hover, so it
+draws the error below and declares the platform limit `noTooltips`.
 
 A select was the fourth widget shape put through this machinery and needed nothing added to it:
 the html one reuses the shell and puts a `<select>` in the frame's control slot, MUI's draws its

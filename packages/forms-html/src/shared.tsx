@@ -948,6 +948,52 @@ export function labelEndHelp(p: {
 }
 
 /**
+ * The field's error goes in a tooltip on its control
+ * (`errorPlacement: "tooltip"`), and there is an error to show.
+ */
+export function errorTooltip(p: {
+  errorPlacement?: string;
+  error?: ReactNode;
+}): boolean {
+  return p.errorPlacement === "tooltip" && !noContent(p.error);
+}
+
+/** What {@link useTooltipTrigger} hands to the element a tooltip is anchored to. */
+export interface TooltipTriggerHandlers {
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onFocus: () => void;
+  onBlur: (e: FocusEvent) => void;
+}
+
+/**
+ * Whether a tooltip on an element shows: while the pointer is over it or
+ * focus is inside it. Spread the handlers on the element around the control;
+ * React's focus events bubble, so focus on the control inside counts. The
+ * implementations drive their library's tooltip from this (`open`) rather
+ * than its own listeners, so every one shows on the same triggers — focus
+ * included, where a library only shows on `:focus-visible`.
+ */
+export function useTooltipTrigger(): [boolean, TooltipTriggerHandlers] {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const handlers = useMemo<TooltipTriggerHandlers>(
+    () => ({
+      onMouseEnter: () => setHovered(true),
+      onMouseLeave: () => setHovered(false),
+      onFocus: () => setFocused(true),
+      // Focus moving between elements inside stays inside.
+      onBlur: (e) => {
+        const to = e.relatedTarget as Node | null;
+        if (!to || !(e.currentTarget as Node).contains(to)) setFocused(false);
+      },
+    }),
+    [],
+  );
+  return [hovered || focused, handlers];
+}
+
+/**
  * `aria-describedby` for a control whose shell describes it as required
  * (`describeRequired`): the note first, then the help or error.
  */
@@ -1080,6 +1126,7 @@ export function ElementsList(
       required={p.required}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}
@@ -1394,6 +1441,7 @@ export function FeedList(
       required={p.required}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       look={p.look}

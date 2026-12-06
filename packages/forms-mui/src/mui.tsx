@@ -118,6 +118,8 @@ import {
   RequiredNote,
   requiredDescribedBy,
   labelEndHelp,
+  errorTooltip,
+  useTooltipTrigger,
   visuallyHiddenStyle,
   mergeCss,
   portableCss,
@@ -247,6 +249,19 @@ function MuiFieldShell(p: FieldShellProps) {
       </IconButton>
     </Tooltip>
   );
+  // `tooltip` error: MUI's Tooltip on the control, in the error colour; the
+  // error itself stays rendered, visually hidden, under its id — the
+  // control's description — so the tooltip adds nothing to the tree.
+  const tooltip = errorTooltip(p);
+  // The anchor stays while the placement is `tooltip`, error or not, so the
+  // control keeps its node as an error comes and goes.
+  const control =
+    p.errorPlacement === "tooltip" ? <MuiErrorTooltip error={p.error}>{p.children}</MuiErrorTooltip> : p.children;
+  const hiddenError = (
+    <span id={fieldErrorId(p.id)} style={visuallyHiddenStyle}>
+      {p.error}
+    </span>
+  );
   const withHelp = (label: ReactNode) =>
     labelEnd ? (
       <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
@@ -297,7 +312,7 @@ function MuiFieldShell(p: FieldShellProps) {
               </label>
             )}
             {helpButton}
-            {p.children}
+            {control}
           </>
         ) : hasLabel && p.labelPosition === "after" ? (
           // MUI's trailing label is a component that wraps both.
@@ -314,7 +329,7 @@ function MuiFieldShell(p: FieldShellProps) {
                 </>
               }
               disabled={p.disabled}
-              control={<span className="mui-control-slot">{p.children}</span>}
+              control={<span className="mui-control-slot">{control}</span>}
             />,
           )
         ) : (
@@ -345,9 +360,9 @@ function MuiFieldShell(p: FieldShellProps) {
               ))}
             {beside && framed ? (
               // The frame takes the rest of the row.
-              <Box sx={{ flex: "1 1 12rem", minWidth: 0 }}>{p.children}</Box>
+              <Box sx={{ flex: "1 1 12rem", minWidth: 0 }}>{control}</Box>
             ) : (
-              p.children
+              control
             )}
           </>
         )}
@@ -362,10 +377,11 @@ function MuiFieldShell(p: FieldShellProps) {
             <span id={fieldHelpId(p.id)} style={visuallyHiddenStyle}>
               {p.helpText}
             </span>
-            {p.error && (
-              <FormHelperText id={fieldErrorId(p.id)}>{p.error}</FormHelperText>
-            )}
+            {p.error &&
+              (tooltip ? hiddenError : <FormHelperText id={fieldErrorId(p.id)}>{p.error}</FormHelperText>)}
           </>
+        ) : tooltip ? (
+          hiddenError
         ) : (
           (p.error || p.helpText) && (
             <FormHelperText id={p.error ? fieldErrorId(p.id) : fieldHelpId(p.id)}>
@@ -380,6 +396,37 @@ function MuiFieldShell(p: FieldShellProps) {
         )}
       </FormControl>
     </MuiLabelContext.Provider>
+  );
+}
+
+/**
+ * A field's error in MUI's Tooltip, anchored to a block around the control,
+ * opened by `useTooltipTrigger` (hover, and focus of any kind — MUI's own
+ * listener shows only on `:focus-visible`). `describeChild` and the explicit
+ * `aria-describedby` / `aria-label` keep MUI from naming or describing the
+ * wrapper by the tooltip: the hidden error already describes the control.
+ */
+function MuiErrorTooltip({ error, children }: { error: ReactNode; children: ReactNode }) {
+  const [shown, handlers] = useTooltipTrigger();
+  return (
+    <Tooltip
+      title={error ?? ""}
+      open={shown && !noContent(error)}
+      describeChild
+      disableFocusListener
+      disableHoverListener
+      disableTouchListener
+      arrow
+      placement="bottom-start"
+      slotProps={{
+        tooltip: { sx: { bgcolor: "error.main", color: "error.contrastText" } },
+        arrow: { sx: { color: "error.main" } },
+      }}
+    >
+      <Box {...handlers} aria-describedby={undefined} aria-label={undefined}>
+        {children}
+      </Box>
+    </Tooltip>
   );
 }
 
@@ -566,6 +613,7 @@ function MuiTextField(p: TextFieldRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -664,6 +712,7 @@ function MuiDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -710,6 +759,7 @@ function MuiCheckbox(p: CheckboxRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -1081,6 +1131,7 @@ function MuiSelect(p: SelectRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -1157,6 +1208,7 @@ function MuiRadio(p: RadioRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -1216,6 +1268,7 @@ function MuiCheckList(p: CheckListRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}

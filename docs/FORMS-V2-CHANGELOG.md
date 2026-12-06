@@ -11,6 +11,33 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### What you change
+
+- A widget of your own that draws its shell by hand (`useFieldShell()`, props listed one by one)
+  forwards `errorPlacement={p.errorPlacement}` to it, as it does `helpPlacement` — otherwise a
+  field's own `errorPlacement` never reaches the shell. A `FieldDefaults` region default reaches it
+  either way. A widget that spreads its props onto the shell needs nothing.
+- forms-html: a theme of your own that is a full `HtmlTheme` (not a `PartialHtmlTheme` through
+  `HtmlThemeProvider`) adds the two new shell slots, `errorTooltip` and `renderErrorTooltip`.
+
+### Added
+
+- `errorPlacement` (forms-react): `"below"` (the default) or `"tooltip"` — a field's error in a
+  tooltip on its control, shown while it is hovered or focused and only while there is an error,
+  so a table of fields keeps one row height. The control keeps its invalid frame and is still
+  described by the error (rendered visually hidden under its id); the tooltip is not announced a
+  second time and is not a live region. On a field (and a collection), and as a region default:
+  `<FieldDefaults errorPlacement="tooltip">` around a table opts every field in it in once, a
+  field's own winning and providers nesting. `ErrorPlacement`, `FieldShellProps.errorPlacement`.
+- Every implementation draws it: html an anchor and a positioned tooltip, styled by the new theme
+  slots `shell.errorTooltip` (`anchor`, `className`; red in `tailwindHtmlTheme`, works with no CSS
+  in `defaultHtmlTheme`) or replaced whole by `shell.renderErrorTooltip`; MUI its `Tooltip` in the
+  error colour; Ant its `Tooltip` in `colorError`; Fluent its `Tooltip` in the danger colours.
+  forms-native has no hover and draws the error below (a declared platform limit).
+- forms-html/shared: `errorTooltip()` and `useTooltipTrigger()`, for an implementation's shell.
+
 ## 0.1.0-alpha.15
 
 ### Fixed

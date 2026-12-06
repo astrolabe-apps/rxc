@@ -117,6 +117,8 @@ import {
   RequiredNote,
   requiredDescribedBy,
   labelEndHelp,
+  errorTooltip,
+  useTooltipTrigger,
   visuallyHiddenStyle,
   mergeCss,
   portableCss,
@@ -262,9 +264,16 @@ function FluentFieldShell(p: FieldShellProps) {
       {p.label}
     </span>
   );
-  const control = (
-    <FieldContextProvider value={undefined}>{p.children}</FieldContextProvider>
-  );
+  // `tooltip` error: Fluent's Tooltip on the control, in the danger
+  // colours; Field draws no message of its own. The error is still rendered,
+  // visually hidden, under its id — the control's description — so the
+  // tooltip is `inaccessible`, not read a second time.
+  const tooltip = errorTooltip(p);
+  const cut = <FieldContextProvider value={undefined}>{p.children}</FieldContextProvider>;
+  // The anchor stays while the placement is `tooltip`, error or not, so the
+  // control keeps its node as an error comes and goes.
+  const control =
+    p.errorPlacement === "tooltip" ? <FluentErrorTooltip error={p.error}>{cut}</FluentErrorTooltip> : cut;
   // `labelEnd` help: Fluent's own InfoLabel, whose info button sits beside
   // the <label>, not in it — so the field's name stays its label. Its
   // popover shows the help; for assistive technology the help is also
@@ -332,7 +341,7 @@ function FluentFieldShell(p: FieldShellProps) {
       }
       validationState={p.error ? "error" : "none"}
       validationMessage={
-        p.error
+        p.error && !tooltip
           ? // Not `role="alert"`, which Field adds: a field's error is read
             // through the control's description, as under html, and an alert
             // per invalid field would announce over the form's own.
@@ -381,6 +390,11 @@ function FluentFieldShell(p: FieldShellProps) {
           {p.helpText}
         </span>
       )}
+      {tooltip && (
+        <span id={fieldErrorId(p.id)} style={visuallyHiddenStyle}>
+          {p.error}
+        </span>
+      )}
       {p.label != null && p.hideLabel ? (
         // Named, not drawn: a plain label, visually hidden, beside the control.
         <>
@@ -424,6 +438,33 @@ function FluentFieldShell(p: FieldShellProps) {
         </>
       )}
     </Field>
+  );
+}
+
+/**
+ * A field's error in Fluent's Tooltip, anchored to a block around the
+ * control: Fluent's handlers and ref land on the wrapper, and the control's
+ * focus bubbles up to it. Shown on hover and on focus — driven by
+ * `useTooltipTrigger`, so every web implementation shows it alike.
+ */
+function FluentErrorTooltip({ error, children }: { error: ReactNode; children: ReactNode }) {
+  const [shown, handlers] = useTooltipTrigger();
+  return (
+    <Tooltip
+      relationship="inaccessible"
+      visible={shown && !noContent(error)}
+      withArrow
+      positioning="below-start"
+      content={{
+        children: error,
+        style: {
+          backgroundColor: tokens.colorStatusDangerBackground3,
+          color: tokens.colorNeutralForegroundOnBrand,
+        },
+      }}
+    >
+      <div {...handlers}>{children}</div>
+    </Tooltip>
   );
 }
 
@@ -536,6 +577,7 @@ function FluentTextField(p: TextFieldRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -642,6 +684,7 @@ function FluentDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -685,6 +728,7 @@ function FluentCheckbox(p: CheckboxRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -729,6 +773,7 @@ function FluentCheckList(p: CheckListRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -781,6 +826,7 @@ function FluentSelect(p: SelectRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}
@@ -835,6 +881,7 @@ function FluentRadio(p: RadioRenderProps): Rendered {
       disabled={ctl.state.disabled}
       helpText={p.helpText}
       helpPlacement={p.helpPlacement}
+      errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
       style={p.shellStyle}

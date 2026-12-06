@@ -33,6 +33,19 @@ export interface HelpRenderProps {
 }
 
 /**
+ * What {@link HtmlTheme}'s `shell.renderErrorTooltip` receives: a field's
+ * error, for a tooltip on its control (`errorPlacement: "tooltip"`).
+ *
+ * @group Theming
+ */
+export interface ErrorTooltipRenderProps {
+  /** The error. */
+  error: ReactNode;
+  /** The control: the tooltip's anchor, drawn inside the component. */
+  children: ReactNode;
+}
+
+/**
  * Every class the HTML implementation emits, one slot per element.
  *
  * This is `forms-html`'s API, not the contract's: other implementations never
@@ -151,6 +164,25 @@ export interface HtmlTheme {
      * paragraph. `null` uses `error`.
      */
     renderError: ((error: ReactNode, id: string) => ReactNode) | null;
+    /**
+     * The error in a tooltip on the control (`errorPlacement: "tooltip"`),
+     * shown while the control is hovered or focused. Positioned by the
+     * shell's inline style — the tooltip under its anchor, out of flow — so
+     * it works with no stylesheet; these classes are its looks.
+     */
+    errorTooltip: {
+      /** Around the control: what is hovered or focused, and what the tooltip hangs from. */
+      anchor: string;
+      /** The tooltip. */
+      className: string;
+    };
+    /**
+     * Draw the error tooltip as a component — a library's popover — around
+     * the control. It shows the error however it likes; the shell keeps the
+     * error, visually hidden, under the field's error id, so the control is
+     * described by it either way. `null` uses `errorTooltip`.
+     */
+    renderErrorTooltip: ComponentType<ErrorTooltipRenderProps> | null;
     /** The required marker. */
     required: {
       /** Its element. */
@@ -643,6 +675,8 @@ export const defaultHtmlTheme: HtmlTheme = {
     },
     error: "rxf-error",
     renderError: null,
+    errorTooltip: { anchor: "rxf-error-anchor", className: "rxf-error-tooltip" },
+    renderErrorTooltip: null,
     renderHelp: null,
     required: { className: "rxf-required", text: "*", note: "Required" },
     count: "rxf-count",
@@ -841,6 +875,12 @@ export const tailwindHtmlTheme: HtmlTheme = {
     // layout.errorClass
     error: "rxf-error m-0 text-sm text-red-500",
     renderError: null,
+    errorTooltip: {
+      anchor: "rxf-error-anchor block",
+      className:
+        "rxf-error-tooltip mt-1 w-max max-w-xs rounded bg-red-600 px-2 py-1 text-xs font-medium text-white shadow-md",
+    },
+    renderErrorTooltip: null,
     renderHelp: null,
     // label.requiredElement
     required: { className: "rxf-required text-red-500", text: " *", note: "Required" },

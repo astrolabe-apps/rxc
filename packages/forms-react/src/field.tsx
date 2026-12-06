@@ -50,6 +50,15 @@ import {
 export type HelpPlacement = "below" | "labelEnd";
 
 /**
+ * Where a field's error is drawn: under the control, or in a tooltip on the
+ * control, shown while it is hovered or focused — so a table of fields keeps
+ * one row height.
+ *
+ * @group Authoring
+ */
+export type ErrorPlacement = "below" | "tooltip";
+
+/**
  * A validator's verdict: a message, or nothing when the value is valid.
  *
  * @group Authoring
@@ -160,6 +169,15 @@ export interface FieldProps<T> {
    */
   helpPlacement?: FormProp<HelpPlacement>;
   /**
+   * Where the error is drawn: `below` the control (the default), or in a
+   * `tooltip` on the control, shown while it is hovered or focused — for a
+   * table of fields that keeps one row height. Either way the error is the
+   * control's description and the control is invalid, so assistive
+   * technology reads it with the field. Unset: the nearest
+   * {@link FieldDefaults}' `errorPlacement`, so a whole table opts in once.
+   */
+  errorPlacement?: FormProp<ErrorPlacement | undefined>;
+  /**
    * Words on the `labelEnd` help button, beside its icon: a trigger that says what
    * it is ("Why do we ask?"). They are the button's name, in place of "Help: ‹label›".
    * Without `labelEnd` help there is no button to put them on.
@@ -238,6 +256,11 @@ export interface FieldRenderProps<T> {
   helpText?: ReactNode;
   /** Where the help is drawn — see {@link FieldShellProps.helpPlacement}. */
   helpPlacement?: HelpPlacement;
+  /**
+   * Where the error is drawn — see {@link FieldShellProps.errorPlacement}.
+   * The field's own; unset, the nearest {@link FieldDefaults} decides in the shell.
+   */
+  errorPlacement?: ErrorPlacement;
   /** The words on the help button — see {@link FieldShellProps.helpLabel}. */
   helpLabel?: ReactNode;
   /** Content at the control's leading edge: draw a name with {@link useDrawIcon}. */
@@ -390,6 +413,7 @@ export function fieldRenderer<T, P extends object = {}>(
       error: state.touched && own.length ? own[0] : undefined,
       helpText: getProp(rc, props.helpText),
       helpPlacement: getProp(rc, props.helpPlacement),
+      errorPlacement: getProp(rc, props.errorPlacement),
       helpLabel: getProp(rc, props.helpLabel),
       startIcon: getProp(rc, props.startIcon),
       endIcon: getProp(rc, props.endIcon),
