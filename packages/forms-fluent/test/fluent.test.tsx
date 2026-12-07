@@ -282,6 +282,37 @@ describe("Fluent", () => {
     expect(document.getElementById(fieldLabelId("t"))!.classList.contains("html-label")).toBe(true);
   });
 
+  // Field is a grid, so whatever sits between it and the control is a grid
+  // item with `min-width: auto`: held at the control's intrinsic width (a
+  // text input's ~20 characters) and run past a narrow column even when the
+  // control itself has `min-width: 0`. happy-dom does no layout, so this pins
+  // the style on each such wrapper rather than measuring a width.
+  it("lets every wrapper between Field and the control shrink", () => {
+    const fill = { width: "100%", minWidth: 0 };
+    mount(
+      <>
+        {/* The tooltip's anchor. */}
+        <FieldDefaults errorPlacement="tooltip">
+          <TextField field={ctx.newControl("")} id="tip" label="Tip" style={fill} shellStyle={fill} />
+        </FieldDefaults>
+        {/* Adornments beside a Textarea and a Select; a trailing label. */}
+        <TextField field={ctx.newControl("")} id="area" label="Area" multiline startIcon="$" />
+        <SelectField field={ctx.newControl("")} id="sel" label="Sel" options={[{ name: "A", value: "a" }]} startIcon="$" />
+        <CheckboxField field={ctx.newControl(false)} id="chk" label="Chk" />
+      </>,
+    );
+    for (const id of ["tip", "area", "sel", "chk"]) {
+      const control = document.getElementById(id)!;
+      const field = control.closest(".fui-Field")!;
+      // Field's own child on the way up from the control.
+      let e = control;
+      while (e.parentElement !== field) e = e.parentElement!;
+      expect([id, getComputedStyle(e).minWidth]).toEqual([id, "0"]);
+      // Not vacuous: a wrapper of ours, not Fluent's own frame or control.
+      expect([id, /fui-(Input|Textarea|Select|Checkbox)\b/.test(e.className)]).toEqual([id, false]);
+    }
+  });
+
   it("draws the frame as Fluent's own Input, the control in its slot", () => {
     mount(
       <TextField

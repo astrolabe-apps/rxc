@@ -417,7 +417,7 @@ function FluentFieldShell(p: FieldShellProps) {
       ) : p.labelPosition === "after" ? (
         // Fluent's checkbox takes its label as a slot of its own, which a
         // shell cannot reach into — so the trailing label is a sibling.
-        <span style={{ display: "flex", alignItems: "center" }}>
+        <span style={{ display: "flex", alignItems: "center", minWidth: 0 }}>
           {control}
           <Label
             htmlFor={p.id}
@@ -463,7 +463,10 @@ function FluentErrorTooltip({ error, children }: { error: ReactNode; children: R
         },
       }}
     >
-      <div {...handlers}>{children}</div>
+      {/* A grid item of Field's: `min-width: 0` lets it shrink below the
+          control's intrinsic width (a text input's ~20 characters), as the
+          control would without the anchor; it still stretches to the Field. */}
+      <div {...handlers} style={{ minWidth: 0 }}>{children}</div>
     </Tooltip>
   );
 }
@@ -525,7 +528,7 @@ function FluentInputFrame(p: InputFrameProps) {
     return p.start === undefined && p.end === undefined ? (
       area
     ) : (
-      <span style={{ display: "flex", alignItems: "flex-start", gap: tokens.spacingHorizontalXS }}>
+      <span style={{ display: "flex", alignItems: "flex-start", gap: tokens.spacingHorizontalXS, minWidth: 0 }}>
         {p.start !== undefined && slot(p.start)}
         {area}
         {p.end !== undefined && slot(p.end)}
@@ -702,7 +705,7 @@ function FluentDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
 function BesideSelect(p: { start?: ReactNode; end?: ReactNode; children: ReactNode }) {
   if (p.start == null && p.end == null) return <>{p.children}</>;
   return (
-    <span style={{ display: "flex", alignItems: "center", gap: tokens.spacingHorizontalXS }}>
+    <span style={{ display: "flex", alignItems: "center", gap: tokens.spacingHorizontalXS, minWidth: 0 }}>
       {p.start}
       <span style={{ flex: 1, minWidth: 0 }}>{p.children}</span>
       {p.end}

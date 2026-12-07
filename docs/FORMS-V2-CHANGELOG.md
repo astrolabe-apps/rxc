@@ -11,6 +11,17 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Fixed
+
+- forms-fluent: a field's control shrinks to a narrow container again. The wrappers the shell puts
+  between Fluent's `Field` (a grid) and the control — the `errorPlacement="tooltip"` anchor, the
+  row of a multi-line field's or a select's icons, a checkbox's trailing-label row — were grid
+  items at `min-width: auto`, held at the control's intrinsic width (a text input's ~20
+  characters) and running past a narrow column even with `minWidth: 0` on the control. They now
+  carry `min-width: 0`.
+
 ## 0.1.0-alpha.16
 
 ### What you change
