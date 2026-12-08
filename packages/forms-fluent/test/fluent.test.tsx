@@ -413,6 +413,34 @@ describe("Fluent", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("leaves no focus trap on a dialog once it has closed", () => {
+    const open = ctx.newControl(false);
+    mount(
+      <Dialog open={open} title="Details">
+        <TextField field={ctx.newControl("")} id="inside" />
+      </Dialog>,
+    );
+    const surface = document.getElementById("inside")!.closest('[role="dialog"]')!;
+    const modalizer = () => JSON.parse(surface.getAttribute("data-tabster") ?? "{}").modalizer;
+    expect(modalizer()).toBeUndefined();
+    set(open, true);
+    // Modal while open: tabster traps focus in the surface.
+    expect(modalizer()?.isTrapped).toBe(true);
+    set(open, false);
+    // Fluent keeps the modalizer on a closed surface that stays mounted, and
+    // tabster then blurs any field a user clicks outside it — the surface is
+    // inert, so focus lands on the body. Only a click: `el.focus()` is let
+    // through. What is checked is the attribute tabster reads, since
+    // happy-dom's TreeWalker never visits a node its filter skips, so tabster
+    // finds no modalizer here and the blur cannot be reproduced.
+    expect(modalizer()).toBeUndefined();
+    // The restorer, which returns focus, stays.
+    expect(JSON.parse(surface.getAttribute("data-tabster")!).restorer).toBeDefined();
+    // Fluent draws no backdrop for a non-modal dialog by default, which would
+    // drop it at once on close rather than fading it out.
+    expect(document.querySelectorAll(".fui-DialogSurface__backdrop")).toHaveLength(1);
+  });
+
   it("supplies a theme only when the host has none", () => {
     mount(<TextField field={ctx.newControl("")} id="f" />);
     expect(container.querySelectorAll(".fui-FluentProvider")).toHaveLength(1);
