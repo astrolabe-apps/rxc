@@ -11,6 +11,17 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Fixed
+
+- forms-fluent: a dialog that has closed no longer takes focus from the rest of the page. Fluent
+  keeps its focus trap (tabster's modalizer) on a closed dialog that stays mounted, and the
+  dialog stays mounted for `silent`. Once a dialog had been open, clicking any field outside it
+  lost focus at once, and focus went to the body. A programmatic `focus()` still worked, so the
+  fault looked intermittent. A Fluent dialog is now `non-modal` while closed. Its backdrop is
+  requested explicitly so it still fades out.
+
 ## 0.1.0-alpha.17
 
 ### Fixed

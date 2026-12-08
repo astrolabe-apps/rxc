@@ -1366,6 +1366,13 @@ function FluentDisclosure(p: DisclosureRenderProps) {
  * therefore `inert`, set on the element since Fluent drops the prop. And opened from props rather than a `DialogTrigger`,
  * nothing returns focus on close, so the dialog does.
  *
+ * Fluent also keeps its focus trap (tabster's modalizer) on a closed surface
+ * that stays mounted. Once the dialog has had focus, tabster then blurs any
+ * field a user clicks outside it, and focus lands on the body, since the
+ * surface is inert. A programmatic `focus()` gets through, so the fault looks
+ * intermittent. The dialog is therefore `non-modal` while closed, with its
+ * backdrop asked for outright so that it still fades out.
+ *
  * Kept mounted, it also portals during hydration — Fluent's `Portal` makes its
  * mount node in the first client render — where the server rendered none, so
  * React would discard the server's tree. Under `SSRProvider` (which the root
@@ -1418,6 +1425,9 @@ function FluentDialog(p: DialogRenderProps) {
     <Dialog
       open={p.open}
       unmountOnClose={false}
+      // Fluent sets the focus trap whether or not the dialog is open, so a
+      // closed surface left mounted would keep it: modal only while open.
+      modalType={p.open ? "modal" : "non-modal"}
       // Called only for a user dismissal (Escape, the backdrop): a close
       // made by the author's own code changes `open` and calls nothing.
       onOpenChange={(_, d) => {
@@ -1426,6 +1436,9 @@ function FluentDialog(p: DialogRenderProps) {
     >
       <DialogSurface
         ref={surface}
+        // Asked for outright: by default Fluent draws none for a non-modal
+        // dialog, so it would vanish on close instead of fading out.
+        backdrop={{}}
         style={css(p.style)}
       >
         <DialogBody>
