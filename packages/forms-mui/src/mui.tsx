@@ -214,6 +214,8 @@ function mergeSx(...parts: (SxProps<Theme> | false | undefined)[]): SxProps<Them
   return flat.length ? (flat as SxProps<Theme>) : undefined;
 }
 
+// TODO(errorTone): `p.errorTone === "warning"` is drawn as an error here; draw
+// it in the theme's warning colours (message, border, tooltip), as forms-fluent does.
 function MuiFieldShell(p: FieldShellProps) {
   const css = useCss();
   const { look: fieldLook, classes: fieldClasses, attr: fieldAttr } = useContext(MuiFieldLookContext);

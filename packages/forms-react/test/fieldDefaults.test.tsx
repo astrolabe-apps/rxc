@@ -6,6 +6,7 @@ import {
   Form,
   FormProvider,
   useFieldShell,
+  type ErrorToneRule,
   type FieldDefaultsProps,
   type FieldRenderProps,
   type FieldShellProps,
@@ -263,6 +264,98 @@ describe("FieldDefaults", () => {
       act(() => flip());
       expect(placement("text")).toBe("below");
       expect(dom.container.querySelector("#text")).toBe(input);
+    });
+  });
+
+  describe("errorTone", () => {
+    /** A widget showing the error and the tone it was handed. */
+    const Toned = fieldRenderer<unknown>((p: FieldRenderProps<unknown>) => (
+      <div data-toned={p.id} data-tone={p.errorTone ?? "none"}>
+        {p.error}
+      </div>
+    ));
+    const tone = (id: string) =>
+      dom.container.querySelector(`[data-toned="${id}"]`)?.getAttribute("data-tone");
+    const fail = (c: ReturnType<typeof dom.ctx.newControl<unknown>>, key: string, msg: string | null) =>
+      act(() =>
+        dom.ctx.update((wc) => {
+          wc.setError(c, key, msg);
+          wc.setTouched(c, true);
+        }),
+      );
+    // The app's rule: a warning when every error on the control is under `warning`.
+    const warningKey: ErrorToneRule = (c, rc) => {
+      const keys = Object.keys(rc.getErrors(c));
+      return keys.length && keys.every((k) => k === "warning") ? "warning" : undefined;
+    };
+
+    it("is unset with no error, and an error with nothing supplied", () => {
+      const c = dom.ctx.newControl<unknown>(undefined);
+      mount(<Toned id="f" field={c} />);
+      expect(tone("f")).toBe("none");
+      fail(c, "default", "Wrong");
+      expect(tone("f")).toBe("error");
+    });
+
+    it("asks the provider's rule, which follows the control's errors", () => {
+      const c = dom.ctx.newControl<unknown>(undefined);
+      let asked = 0;
+      const rule: ErrorToneRule = (ctl, rc) => (asked++, warningKey(ctl, rc));
+      mount(
+        <FieldDefaults errorTone={rule}>
+          <Toned id="f" field={c} />
+        </FieldDefaults>,
+      );
+      expect([tone("f"), asked]).toEqual(["none", 0]);
+      fail(c, "warning", "Longer than its segment");
+      expect(tone("f")).toBe("warning");
+      fail(c, "default", "Required");
+      expect(tone("f")).toBe("error");
+      fail(c, "default", null);
+      expect(tone("f")).toBe("warning");
+      fail(c, "warning", null);
+      expect(tone("f")).toBe("none");
+    });
+
+    it("lets a field's own win over the provider's rule, static or derived; undefined defers", () => {
+      const a = dom.ctx.newControl<unknown>(undefined);
+      const b = dom.ctx.newControl<unknown>(undefined);
+      const d = dom.ctx.newControl<unknown>(undefined);
+      const e = dom.ctx.newControl<unknown>(undefined);
+      mount(
+        <>
+          <FieldDefaults errorTone={() => "warning"}>
+            <Toned id="own" field={a} errorTone="error" />
+            <Toned id="derived" field={b} errorTone={() => "error"} />
+            <Toned id="defers" field={d} errorTone={undefined} />
+          </FieldDefaults>
+          <Toned id="alone" field={e} errorTone="warning" />
+        </>,
+      );
+      for (const c of [a, b, d, e]) fail(c, "default", "Bad");
+      expect(tone("own")).toBe("error");
+      expect(tone("derived")).toBe("error");
+      expect(tone("defers")).toBe("warning");
+      expect(tone("alone")).toBe("warning");
+    });
+
+    it("nests: an inner provider's rule replaces the outer's, and inherits it when unset", () => {
+      const a = dom.ctx.newControl<unknown>(undefined);
+      const b = dom.ctx.newControl<unknown>(undefined);
+      const c = dom.ctx.newControl<unknown>(undefined);
+      mount(
+        <FieldDefaults errorTone={() => "warning"}>
+          <Toned id="outer" field={a} />
+          <FieldDefaults errorTone={() => "error"}>
+            <Toned id="inner" field={b} />
+          </FieldDefaults>
+          <FieldDefaults errorPlacement="tooltip">
+            <Toned id="unset" field={c} />
+          </FieldDefaults>
+        </FieldDefaults>,
+      );
+      for (const x of [a, b, c]) fail(x, "default", "Bad");
+      expect([tone("outer"), tone("inner"), tone("unset")]).toEqual(["warning", "error", "warning"]);
     });
   });
 });

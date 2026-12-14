@@ -1,6 +1,12 @@
 import { useEffect } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useControl, useReactive, type Rendered } from "@rx-controls/react";
+import {
+  useControl,
+  useReactive,
+  useValidator,
+  type Control,
+  type Rendered,
+} from "@rx-controls/react";
 import {
   Contents,
   CheckboxField,
@@ -8,6 +14,7 @@ import {
   DisplayOnlyField,
   FieldDefaults,
   RadioField,
+  type ErrorToneRule,
   SelectField,
   TextField,
 } from "@rx-controls/forms-react";
@@ -422,3 +429,97 @@ function ErrorTooltips() {
  * placement.
  */
 export const ErrorTooltipsInATable: Story = { render: () => <ErrorTooltips /> };
+
+/**
+ * The app's rule, defined once: a warning when every error on the control is
+ * under its `warning` key — the library knows nothing of keys.
+ */
+const warningKey: ErrorToneRule = (c, rc) => {
+  const keys = Object.keys(rc.getErrors(c));
+  return keys.length > 0 && keys.every((k) => k === "warning") ? "warning" : undefined;
+};
+
+type Location = { length: string; distance: string };
+
+/** One location: its own rule is red; the rule across its fields, set by the host under `warning`, yellow. */
+function LocationRow({ row, n, grid }: { row: Control<Location>; n: number; grid: object }) {
+  const { rendered } = useReactive();
+  const { length, distance } = row.fields;
+  // As a host publishes a server rule: `wc.setError(control, "warning", message)`.
+  useValidator(
+    distance,
+    (d, rc) =>
+      Number(d) > Number(rc.getValue(length))
+        ? `Distance is past the segment's length (${rc.getValue(length) || 0} m)`
+        : null,
+    "warning",
+  );
+  return rendered(
+    <div style={{ ...grid, marginTop: 8 }}>
+      <span style={{ paddingTop: 6 }}>{n}</span>
+      <TextField field={length} label={`Segment length, location ${n}`} hideLabel inputMode="decimal" validate={positive} />
+      <TextField field={distance} label={`Distance, location ${n}`} hideLabel inputMode="decimal" validate={positive} />
+    </div>,
+  );
+}
+
+function LocationTable({ title }: { title: string }) {
+  const { rendered, update } = useReactive();
+  const rows = useControl<Location[]>([
+    { length: "120", distance: "80" },
+    { length: "120", distance: "150" },
+    { length: "90", distance: "-5" },
+    { length: "", distance: "40" },
+  ]);
+  useEffect(() => update((wc) => wc.setTouched(rows, true)), [rows, update]);
+  const grid = { display: "grid", gridTemplateColumns: "6rem repeat(2, 14rem)", gap: 8, alignItems: "start" } as const;
+  return rendered(
+    <div style={{ marginBottom: 24 }}>
+      <strong>{title}</strong>
+      <div style={{ ...grid, fontSize: 13, fontWeight: 600, marginTop: 8 }}>
+        <span>Location</span>
+        <span>Segment length (m)</span>
+        <span>Distance (m)</span>
+      </div>
+      {rows.elementsNow.map((row, i) => (
+        <LocationRow key={i} row={row} n={i + 1} grid={grid} />
+      ))}
+    </div>,
+  );
+}
+
+function Toned() {
+  const { rendered, update } = useReactive();
+  const one = useControl("");
+  const other = useControl("");
+  useEffect(
+    () => update((wc) => [one, other].forEach((c) => wc.setTouched(c, true))),
+    [one, other, update],
+  );
+  return rendered(
+    <>
+      <FieldDefaults errorTone={warningKey}>
+        <FieldDefaults errorPlacement="tooltip">
+          <LocationTable title='errorPlacement="tooltip" — hover or focus a cell' />
+        </FieldDefaults>
+        <LocationTable title="Default placement — each message below its cell" />
+      </FieldDefaults>
+      <strong>A field's own errorTone, over any rule</strong>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 16rem)", gap: 16, marginTop: 8 }}>
+        <TextField field={one} label="Always a warning" required errorTone="warning" />
+        <TextField field={other} label="An error (nothing supplied)" required />
+      </div>
+    </>,
+  );
+}
+
+/**
+ * `errorTone`: a shown error as an error (red) or a warning (yellow), the
+ * app's choice. A `FieldDefaults` rule decides for the tables — a warning
+ * when every error on a cell is under the host's `warning` key (here, a
+ * distance past its segment's length); a cell's own rule (a value above 0)
+ * stays an error, and wins when both apply. A field's own `errorTone` wins
+ * over the rule. Under Fluent the icon, message, border and tooltip follow
+ * the tone; the other implementations draw it as an error for now.
+ */
+export const ErrorTones: Story = { render: () => <Toned /> };

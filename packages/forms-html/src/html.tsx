@@ -128,6 +128,8 @@ function frameOf(theme: HtmlTheme, widget: string | undefined): FrameTheme {
   return merged;
 }
 
+// TODO(errorTone): `p.errorTone === "warning"` is drawn as an error here; draw
+// it in the theme's warning colours (message, border, tooltip), as forms-fluent does.
 function HtmlFieldShell(p: FieldShellProps) {
   const icon = useWebIcon();
   const theme = useHtmlTheme();

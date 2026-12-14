@@ -392,6 +392,7 @@ interface FieldProps<T> {
   helpText?: FormProp<ReactNode>;
   helpPlacement?: FormProp<"below" | "labelEnd">;
   errorPlacement?: FormProp<"below" | "tooltip" | undefined>;  // unset: the nearest FieldDefaults'
+  errorTone?: FormProp<"error" | "warning" | undefined>;      // unset: the nearest FieldDefaults' rule, else "error"
   helpLabel?: FormProp<ReactNode>;               // the words on the labelEnd button, and its name
   startIcon?: FormProp<ReactNode>;
   endIcon?: FormProp<ReactNode>;
@@ -410,6 +411,7 @@ interface FieldRenderProps<T> {
   helpText?: ReactNode;
   helpPlacement?: HelpPlacement;
   errorPlacement?: ErrorPlacement;               // the field's own; the shell resolves the default
+  errorTone?: ErrorTone;                         // resolved by the boundary; set only while `error` is
   helpLabel?: ReactNode;
   startIcon?: ReactNode;
   endIcon?: ReactNode;
@@ -1133,6 +1135,28 @@ the control as one came and went (the conformance case pins the node). Every web
 opens its tooltip from one shared trigger (`useTooltipTrigger`, hover and focus of any kind), not
 its library's listeners — MUI's shows only on `:focus-visible`. React Native has no hover, so it
 draws the error below and declares the platform limit `noTooltips`.
+
+**`errorTone`: a shown error as an error or a warning (built, Fluent first).** The app decides,
+never the library: a server sets errors of two severities with `wc.setError(control, key, msg)` —
+red, one field is wrong; yellow, a rule across several fields — and only the app knows which keys
+are warnings. So the tone is supplied, in two ways: a field's own `errorTone` (a `FormProp`, for a
+one-off), or a rule on `FieldDefaults`, `errorTone: (control, rc) => ErrorTone | undefined`, for a
+whole form or table ("a warning when every error on the control is under my warning key"). The
+field's wins; with neither, `"error"`, exactly as before. The library knows nothing about keys.
+Unlike `errorPlacement` it is resolved in the **field boundary**, not the shell wrapper, since the
+rule needs the control and the boundary's `rc` — reading `rc.getErrors(control)` subscribes, so the
+tone follows the errors. The rule is asked only while an error shows, and `FieldRenderProps.errorTone`
+is unset whenever `error` is. A widget forwards it to its shell and frame (`FieldShellProps`,
+`InputFrameProps`, `FrameState`) and looks see it in `LookState`. A warning is still a validation
+message: `invalid` / `aria-invalid` hold for both tones, the description is the same, `check()`
+refuses either. forms-fluent draws a warning as Fluent's own `validationState="warning"` (its
+icon), in Fluent's yellow palette rather than its warning tokens — those are dark orange, too close
+to an error's red to tell apart in a table — the icon and message in `colorPaletteYellowForeground2`
+(Fluent leaves the message neutral), the `Input` / `Textarea` / `Select` border in
+`colorPaletteYellowBorder2` (Fluent's invalid rule restated in that colour and
+merged after it, since Fluent derives its red border from `aria-invalid`, which the warning keeps),
+and the tooltip placement in the warning background. html, MUI, Ant and native still draw it as an
+error (a `TODO(errorTone)` on each shell).
 
 A select was the fourth widget shape put through this machinery and needed nothing added to it:
 the html one reuses the shell and puts a `<select>` in the frame's control slot, MUI's draws its

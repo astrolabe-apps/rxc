@@ -41,6 +41,7 @@ export {
   FieldDefaults,
   canLabelBeside,
   resolveFieldOrientation,
+  type ErrorToneRule,
   type FieldDefaultsProps,
   type FieldOrientation,
 } from "./fieldDefaults.js";

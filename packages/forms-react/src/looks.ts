@@ -200,7 +200,14 @@ export function splitPortableStyle(style: PortableStyle | undefined): {
  * @group Implementations
  */
 export interface LookState {
+  /** An error shows, of either tone. */
   invalid: boolean;
+  /**
+   * How the error reads while `invalid` — `error` or `warning`
+   * (`ErrorTone`); unset with no error, or where an implementation does not
+   * tell it.
+   */
+  errorTone?: "error" | "warning";
   disabled: boolean;
   focused: boolean;
   /** The element is being pressed (a button held down). */

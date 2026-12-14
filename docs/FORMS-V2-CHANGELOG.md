@@ -11,6 +11,33 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### What you change
+
+- A widget of your own that draws its shell or frame by hand (props listed one by one) forwards
+  `errorTone={p.errorTone}` to both, beside `error`, if it should draw warnings. Without it the
+  error is drawn as an error, as before.
+
+### Added
+
+- `errorTone` (forms-react): a shown error reads as an `"error"` (the default) or a `"warning"`
+  (`ErrorTone`). The app decides: a field's own `errorTone` (a `FormProp`), or a rule over a region,
+  `<FieldDefaults errorTone={(control, rc) => …}>` — e.g. a warning when every error on the control
+  is under the app's warning key. The field's wins; with neither, `"error"`, so nothing changes for
+  an app that supplies none. Resolved in the field boundary, asked only while an error shows, and
+  handed over as `FieldRenderProps.errorTone`, `FieldShellProps.errorTone`,
+  `InputFrameProps.errorTone`, `FrameState.errorTone` and `LookState.errorTone`. `invalid`,
+  `aria-invalid` and the description are unchanged for a warning; `check()` still refuses it. New
+  types `ErrorTone`, `ErrorToneRule`.
+- forms-fluent draws a warning in yellow: `Field`'s `validationState="warning"` (Fluent's warning
+  icon), the icon and message in `colorPaletteYellowForeground2`, the `Input` / `Textarea` /
+  `Select` border in `colorPaletteYellowBorder2`, and under `errorPlacement="tooltip"` a yellow
+  tooltip. Fluent's yellow palette, not its warning tokens: those are dark orange, too close to an
+  error's red to tell apart. html, MUI, Ant and native still draw it as an error for now.
+- Storybook: Field / Error Tones — a table with a host's `warning` rule beside each cell's own, in
+  both error placements, and a field's own `errorTone`.
+
 ## 0.1.0-alpha.18
 
 ### Fixed

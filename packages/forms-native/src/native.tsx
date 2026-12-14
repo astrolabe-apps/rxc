@@ -292,6 +292,8 @@ const InTextContext = createContext(false);
 
 const RowA11yContext = createContext<Record<string, unknown> | undefined>(undefined);
 
+// TODO(errorTone): `p.errorTone === "warning"` is drawn as an error here; draw
+// it in the theme's warning colours (message, border, tooltip), as forms-fluent does.
 function NativeFieldShell(p: FieldShellProps) {
   const icon = useIcon();
   const t = shellOf(useNativeTheme(), p.widget);

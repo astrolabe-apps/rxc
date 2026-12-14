@@ -5,8 +5,22 @@ import {
   type ComponentType,
   type ReactNode,
 } from "react";
+import type { Control, ReadContext } from "@rx-controls/core";
 import type { FieldShellProps } from "./primitives.js";
-import type { ErrorPlacement } from "./field.js";
+import type { ErrorPlacement, ErrorTone } from "./field.js";
+
+/**
+ * A region's rule for how a field's shown error reads — see
+ * {@link FieldDefaultsProps.errorTone}. Read through `rc`, so it re-runs as
+ * the control's errors move. `undefined`: no opinion, the error reads as an
+ * `error`.
+ *
+ * @group Authoring
+ */
+export type ErrorToneRule = (
+  control: Control<unknown>,
+  rc: ReadContext,
+) => ErrorTone | undefined;
 
 /**
  * Where a field's label sits: above its control (`vertical`) or beside it
@@ -45,6 +59,27 @@ export interface FieldDefaultsProps {
    * provider's, else `below`. See {@link FieldShellProps.errorPlacement}.
    */
   errorPlacement?: ErrorPlacement;
+  /**
+   * How the error of every field below reads while one shows: a rule given
+   * the field's control, returning `error`, `warning` or nothing — one rule
+   * for a whole form or table, e.g. "a warning when every error on the
+   * control is under my warning key":
+   *
+   * ```tsx
+   * <FieldDefaults errorTone={(c, rc) => {
+   *   const keys = Object.keys(rc.getErrors(c));
+   *   return keys.length && keys.every((k) => k === "warning") ? "warning" : undefined;
+   * }}>
+   * ```
+   *
+   * Define the rule once (module scope or `useCallback`): a new function
+   * each render is a new default, and every field below re-renders.
+   *
+   * Asked only while the field shows an error. A field's own `errorTone`
+   * wins; nothing from either, the error is an `error`. Unset: the
+   * enclosing provider's rule. See {@link ErrorTone}.
+   */
+  errorTone?: ErrorToneRule;
   /** Everything below. */
   children: ReactNode;
 }
@@ -52,6 +87,7 @@ export interface FieldDefaultsProps {
 interface FieldDefaultsValue {
   orientation?: FieldOrientation;
   errorPlacement?: ErrorPlacement;
+  errorTone?: ErrorToneRule;
   widgets?: Readonly<Record<string, FieldOrientation | undefined>>;
   /** A field's own `orientation`, for its widget's shell alone. */
   field?: FieldOrientation;
@@ -75,7 +111,8 @@ const FieldDefaultsContext = createContext<FieldDefaultsValue | null>(null);
  * 5. the implementation's default, `vertical`.
  *
  * Where its error is drawn: the field's own `errorPlacement`, else the
- * nearest provider's, else `below`.
+ * nearest provider's, else `below`. How it reads: the field's own
+ * `errorTone`, else the nearest provider's rule, else `error`.
  *
  * ```tsx
  * <FieldDefaults orientation="horizontal">
@@ -90,6 +127,7 @@ export function FieldDefaults({
   orientation,
   widgets,
   errorPlacement,
+  errorTone,
   children,
 }: FieldDefaultsProps): ReactNode {
   const outer = useContext(FieldDefaultsContext);
@@ -106,9 +144,19 @@ export function FieldDefaults({
       orientation: orientation ?? outer?.orientation,
       widgets: widgets ? { ...outer?.widgets, ...widgets } : outer?.widgets,
       errorPlacement: errorPlacement ?? outer?.errorPlacement,
+      errorTone: errorTone ?? outer?.errorTone,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [outer?.orientation, outer?.widgets, outer?.errorPlacement, orientation, widgetsKey, errorPlacement],
+    [
+      outer?.orientation,
+      outer?.widgets,
+      outer?.errorPlacement,
+      outer?.errorTone,
+      orientation,
+      widgetsKey,
+      errorPlacement,
+      errorTone,
+    ],
   );
   return (
     <FieldDefaultsContext.Provider value={value}>
@@ -140,6 +188,15 @@ export function FieldOrientationScope({
       {children}
     </FieldDefaultsContext.Provider>
   );
+}
+
+/**
+ * The nearest {@link FieldDefaults}, for the field boundary's own
+ * resolution (the error tone needs the control and the boundary's `rc`).
+ * @internal
+ */
+export function useFieldDefaults(): FieldDefaultsValue | null {
+  return useContext(FieldDefaultsContext);
 }
 
 /**

@@ -11,7 +11,7 @@ import type { IconSpec } from "./icons.js";
 import { useRenderers } from "./registry.js";
 import type { FieldController, FocusTarget } from "./controllers.js";
 import type { CountFormat } from "./widgets.js";
-import type { ErrorPlacement, HelpPlacement } from "./field.js";
+import type { ErrorPlacement, ErrorTone, HelpPlacement } from "./field.js";
 import { useShellWithDefaults, type FieldOrientation } from "./fieldDefaults.js";
 
 /**
@@ -138,6 +138,14 @@ export interface FieldShellProps {
    */
   errorPlacement?: ErrorPlacement;
   /**
+   * How {@link error} reads: `error` (the default) or `warning` — see
+   * {@link ErrorTone}. Only with an error. A warning is still the control's
+   * description and the control still `aria-invalid`; an implementation that
+   * can draw a warning (a yellow message, border and icon) does, one that
+   * cannot draws it as an error.
+   */
+  errorTone?: ErrorTone;
+  /**
    * A character count to draw with the field (`TextField`'s `showCount`,
    * through {@link countText}), under id {@link fieldCountId} — which
    * {@link describedBy} adds to the control's description.
@@ -199,6 +207,8 @@ export interface FrameState {
   filled: boolean;
   /** The field is invalid. */
   invalid: boolean;
+  /** How the error reads while `invalid` — see {@link ErrorTone}. */
+  errorTone?: ErrorTone;
   /** The field is disabled. */
   disabled: boolean;
   /** The field is read-only. */
@@ -235,6 +245,12 @@ export interface InputFrameProps {
   controlRef?: (target: FocusTarget | null) => void;
   /** The field is invalid. */
   invalid?: boolean;
+  /**
+   * How the error reads while `invalid`: a `warning` frame draws warning
+   * chrome where the implementation has it, and still hands the control
+   * `aria-invalid`. See {@link ErrorTone}.
+   */
+  errorTone?: ErrorTone;
   /** The field is required: the control's `aria-required`. */
   required?: boolean;
   /** The field is disabled. */

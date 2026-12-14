@@ -137,6 +137,7 @@ export const fieldContractKeys: ReadonlySet<string> = new Set([
   "helpText",
   "helpPlacement",
   "errorPlacement",
+  "errorTone",
   "helpLabel",
   "startIcon",
   "endIcon",

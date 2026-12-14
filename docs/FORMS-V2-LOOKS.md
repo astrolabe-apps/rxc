@@ -191,11 +191,15 @@ markup has one.
   `{ replace }`s them: a heading that reads as body text — HVAMS's success message — is a look on that
   heading, not a change to every heading at its level.
 - A part may be a **function of the element's state**, in every implementation. State is data the
-  implementation passes in (`LookState`: `invalid`, `disabled`, `focused`, `pressed`, `hovered`,
-  `width`), so a look never needs a variant a platform lacks (`active:` on the web, a pressed callback
+  implementation passes in (`LookState`: `invalid`, `errorTone`, `disabled`, `focused`, `pressed`,
+  `hovered`, `width`), so a look never needs a variant a platform lacks (`active:` on the web, a pressed callback
   on a device). What each fills in: html and native, the element's own state (a field's `invalid` /
   `focused` / `disabled`, an action's `pressed`, html's `hovered`) and `width`; MUI, Ant and Fluent,
   `width` everywhere and `invalid` on a field — their components do hover and focus themselves.
+  `errorTone` is how a shown error reads — `"error"` or `"warning"` (`ErrorTone`, the app's choice:
+  a field's `errorTone`, else its `FieldDefaults` rule) — and is unset with no error; `invalid` stays
+  true for both, so a look written against `invalid` draws a warning as an error. Fluent fills it in
+  on a field; html, MUI, Ant and native do not yet.
   `width` is tracked only while some part of a look is a function, and is `0` before it is read and on
   the server, the narrowest.
 

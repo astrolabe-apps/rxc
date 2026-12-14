@@ -17,7 +17,12 @@ import type { LookName, PortableStyle, LookRef } from "./looks.js";
 import type { IconSpec } from "./icons.js";
 import { useRenderers, type RegistrySlot } from "./registry.js";
 import { FormScopeProvider, useBoundScope } from "./scope.js";
-import { FieldOrientationScope, type FieldOrientation } from "./fieldDefaults.js";
+import {
+  FieldOrientationScope,
+  useFieldDefaults,
+  type FieldOrientation,
+} from "./fieldDefaults.js";
+import type { Tone } from "./display.js";
 import {
   hiddenPending,
   useDefaultValue,
@@ -57,6 +62,18 @@ export type HelpPlacement = "below" | "labelEnd";
  * @group Authoring
  */
 export type ErrorPlacement = "below" | "tooltip";
+
+/**
+ * How a shown error reads: an `error` (the default — something is wrong) or a
+ * `warning` (worth a look, not wrong: a rule across several fields). The app
+ * decides, per field ({@link FieldProps.errorTone}) or for a region
+ * ({@link FieldDefaultsProps.errorTone}); the library only carries it to the
+ * implementation. Either way the field is invalid — `aria-invalid`, and
+ * `check()` refuses it — the tone changes only how the error is drawn.
+ *
+ * @group Authoring
+ */
+export type ErrorTone = Extract<Tone, "error" | "warning">;
 
 /**
  * A validator's verdict: a message, or nothing when the value is valid.
@@ -178,6 +195,14 @@ export interface FieldProps<T> {
    */
   errorPlacement?: FormProp<ErrorPlacement | undefined>;
   /**
+   * How the error reads while one shows: `error` or `warning` — see
+   * {@link ErrorTone}. Wins over the nearest {@link FieldDefaults}'
+   * `errorTone` rule; unset (or `undefined`), that rule decides, else
+   * `error`. Derive it to follow the data:
+   * `errorTone={(rc) => isWarning(rc.getErrors(fields.distance)) ? "warning" : undefined}`.
+   */
+  errorTone?: FormProp<ErrorTone | undefined>;
+  /**
    * Words on the `labelEnd` help button, beside its icon: a trigger that says what
    * it is ("Why do we ask?"). They are the button's name, in place of "Help: ‹label›".
    * Without `labelEnd` help there is no button to put them on.
@@ -261,6 +286,13 @@ export interface FieldRenderProps<T> {
    * The field's own; unset, the nearest {@link FieldDefaults} decides in the shell.
    */
   errorPlacement?: ErrorPlacement;
+  /**
+   * How {@link error} reads — see {@link ErrorTone}. Set only while an error
+   * shows, so `undefined` whenever `error` is; resolved already (the field's
+   * own, else the nearest {@link FieldDefaults}' rule, else `error`). Hand it
+   * to the shell and the frame.
+   */
+  errorTone?: ErrorTone;
   /** The words on the help button — see {@link FieldShellProps.helpLabel}. */
   helpLabel?: ReactNode;
   /** Content at the control's leading edge: draw a name with {@link useDrawIcon}. */
@@ -403,6 +435,14 @@ export function fieldRenderer<T, P extends object = {}>(
     // The field shows its verdict — its own rules and the errors no rule
     // claims — the same judgement its validation scope makes.
     const own = [...new Set(Object.values(rc.getErrors(verdict)).filter(Boolean))];
+    const error = state.touched && own.length ? own[0] : undefined;
+    const defaults = useFieldDefaults();
+    // Only while an error shows: the app's rule is not asked otherwise.
+    const errorTone: ErrorTone | undefined = error
+      ? (getProp(rc, props.errorTone) ??
+        defaults?.errorTone?.(control as Control<unknown>, rc) ??
+        "error")
+      : undefined;
 
     const renderProps: FieldRenderProps<T> = {
       field: control,
@@ -410,7 +450,8 @@ export function fieldRenderer<T, P extends object = {}>(
       label: getProp(rc, props.label),
       hideLabel: getProp(rc, props.hideLabel) || undefined,
       required,
-      error: state.touched && own.length ? own[0] : undefined,
+      error,
+      errorTone,
       helpText: getProp(rc, props.helpText),
       helpPlacement: getProp(rc, props.helpPlacement),
       errorPlacement: getProp(rc, props.errorPlacement),

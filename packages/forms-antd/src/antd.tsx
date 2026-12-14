@@ -212,6 +212,8 @@ function useAntFieldLook(look: LookRef | undefined, base?: Partial<LookState>) {
   return { part, cls, entryClass, lookContext };
 }
 
+// TODO(errorTone): `p.errorTone === "warning"` is drawn as an error here; draw
+// it in the theme's warning colours (message, border, tooltip), as forms-fluent does.
 function AntFieldShell(p: FieldShellProps) {
   const css = useCss();
   const { token } = theme.useToken();

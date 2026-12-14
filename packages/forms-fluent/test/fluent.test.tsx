@@ -345,6 +345,86 @@ describe("Fluent", () => {
     expect(input.parentElement!.className).not.toBe(valid);
   });
 
+  it("draws a warning tone as Fluent's warning: its icon, the message, the frame and select borders, still aria-invalid", () => {
+    const text = ctx.newControl<string | undefined>("x");
+    const sel = ctx.newControl<string | undefined>("a");
+    const red = ctx.newControl<string | undefined>("x");
+    const plain = ctx.newControl<string | undefined>("x");
+    const opts = [{ name: "A", value: "a" }];
+    mount(
+      <>
+        <FieldDefaults errorTone={() => "warning"}>
+          <TextField field={text} id="t" label="T" />
+          <SelectField field={sel} id="s" label="S" options={opts} />
+        </FieldDefaults>
+        <TextField field={red} id="r" label="R" />
+        <TextField field={plain} id="p" label="P" />
+      </>,
+    );
+    const frame = (id: string) => document.getElementById(id)!.parentElement!.className;
+    const validFrame = frame("p");
+    const validSelect = document.getElementById("s")!.className;
+    act(() =>
+      ctx.update((wc) => {
+        for (const c of [text, sel, red]) {
+          wc.setError(c, "default", "Too far");
+          wc.setTouched(c, true);
+        }
+      }),
+    );
+    // Still a validation message: invalid and described by it.
+    for (const id of ["t", "s", "r"]) {
+      const el = document.getElementById(id)!;
+      expect([id, el.getAttribute("aria-invalid")]).toEqual([id, "true"]);
+      expect([id, el.getAttribute("aria-describedby")]).toEqual([id, fieldErrorId(id)]);
+    }
+    const message = (id: string) => document.getElementById(fieldErrorId(id))!;
+    // Fluent's warning icon, and the message coloured as a warning.
+    expect(message("t").style.color).toBe("var(--colorPaletteYellowForeground2)");
+    expect(message("r").style.color).toBe("");
+    const icon = (id: string) =>
+      message(id).querySelector(".fui-Field__validationMessageIcon")?.className;
+    expect(icon("t")).toBeTruthy();
+    expect(icon("t")).not.toBe(icon("r"));
+    // The border: a warning frame is neither valid nor drawn as the error frame.
+    expect(frame("t")).not.toBe(validFrame);
+    expect(frame("t")).not.toBe(frame("r"));
+    expect(document.getElementById("s")!.className).not.toBe(validSelect);
+  });
+
+  it("draws a warning tone in the tooltip placement in the warning colours", () => {
+    const warn = ctx.newControl<string | undefined>("x");
+    const err = ctx.newControl<string | undefined>("x");
+    mount(
+      <FieldDefaults errorPlacement="tooltip">
+        <TextField field={warn} id="w" label="W" errorTone="warning" />
+        <TextField field={err} id="e" label="E" />
+      </FieldDefaults>,
+    );
+    act(() =>
+      ctx.update((wc) => {
+        for (const c of [warn, err]) {
+          wc.setError(c, "default", "Check this");
+          wc.setTouched(c, true);
+        }
+      }),
+    );
+    const tip = (id: string) => {
+      act(() => document.getElementById(id)!.focus());
+      const content = [...document.querySelectorAll<HTMLElement>(".fui-Tooltip__content")].find(
+        (e) => e.textContent === "Check this" && e.style.backgroundColor,
+      )!;
+      const bg = content.style.backgroundColor;
+      act(() => document.getElementById(id)!.blur());
+      return bg;
+    };
+    expect(tip("w")).toBe("var(--colorPaletteYellowBackground1)");
+    expect(tip("e")).toBe("var(--colorStatusDangerBackground3)");
+    // In the description either way, and still invalid.
+    expect(document.getElementById("w")!.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(fieldErrorId("w"))!.textContent).toBe("Check this");
+  });
+
   it("describes a field by the contract's ids alone, with none of Field's", () => {
     const c = ctx.newControl<string | undefined>(undefined);
     mount(<TextField field={c} id="f" label="F" required helpText="Help" />);

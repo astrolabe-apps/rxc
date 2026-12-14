@@ -44,6 +44,8 @@ import {
   webLightTheme,
   Link as FluentLink,
   mergeClasses,
+  makeStyles,
+  shorthands,
 } from "@fluentui/react-components";
 import { useReactive, type Rendered } from "@rx-controls/react";
 import {
@@ -57,6 +59,7 @@ import {
   useFieldShell,
   useDisplayValue,
   type DisplayOnlyRenderProps,
+  type ErrorTone,
   useInputFrame,
   Action,
   StandardActionIds,
@@ -216,18 +219,19 @@ function useFluentFieldLook(look: LookRef | undefined, base?: Partial<LookState>
   // The window's width only if a part asks for it.
   const width = useLookWidth(found.some((l) => Object.values(l).some(isFn)));
   const invalid = !!base?.invalid;
+  const errorTone = invalid ? base?.errorTone : undefined;
   const names = lookNames(look).join("|");
   // The names' parts laid in order, a later over an earlier.
   const own = useMemo<ResolvedFieldLook | undefined>(() => {
     const layers = pickLooks(names ? names.split("|") : undefined, table);
     if (!layers.length) return undefined;
-    const state: LookState = { ...NO_LOOK_STATE, invalid, width };
+    const state: LookState = { ...NO_LOOK_STATE, invalid, errorTone, width };
     const out: ResolvedFieldLook = {};
     for (const layer of layers)
       for (const k of Object.keys(layer) as (keyof FluentFieldLook)[])
         out[k] = { ...out[k], ...atState(layer[k], state) };
     return out;
-  }, [table, names, width, invalid]);
+  }, [table, names, width, invalid, errorTone]);
   // The names Fluent's looks lack, from the html looks in scope, under Fluent's own.
   const html = useHtmlLookFallback("field", look, (n) => table?.[n] !== undefined, base);
   let resolved = own;
@@ -269,11 +273,12 @@ function FluentFieldShell(p: FieldShellProps) {
   // visually hidden, under its id — the control's description — so the
   // tooltip is `inaccessible`, not read a second time.
   const tooltip = errorTooltip(p);
+  const warning = !!p.error && p.errorTone === "warning";
   const cut = <FieldContextProvider value={undefined}>{p.children}</FieldContextProvider>;
   // The anchor stays while the placement is `tooltip`, error or not, so the
   // control keeps its node as an error comes and goes.
   const control =
-    p.errorPlacement === "tooltip" ? <FluentErrorTooltip error={p.error}>{cut}</FluentErrorTooltip> : cut;
+    p.errorPlacement === "tooltip" ? <FluentErrorTooltip error={p.error} warning={warning}>{cut}</FluentErrorTooltip> : cut;
   // `labelEnd` help: Fluent's own InfoLabel, whose info button sits beside
   // the <label>, not in it — so the field's name stays its label. Its
   // popover shows the help; for assistive technology the help is also
@@ -339,13 +344,23 @@ function FluentFieldShell(p: FieldShellProps) {
                 : labelText,
             }
       }
-      validationState={p.error ? "error" : "none"}
+      // A warning is Fluent's own warning state: its icon. Fluent leaves the
+      // message's text neutral, so it is coloured here, as an error's is red.
+      validationState={p.error ? (warning ? "warning" : "error") : "none"}
+      // Fluent's warning icon is its warning colour, dark orange — beside
+      // an error's red too alike to tell apart, so a warning is yellow.
+      validationMessageIcon={warning ? { style: { color: tokens.colorPaletteYellowForeground2 } } : undefined}
       validationMessage={
         p.error && !tooltip
           ? // Not `role="alert"`, which Field adds: a field's error is read
             // through the control's description, as under html, and an alert
             // per invalid field would announce over the form's own.
-            { id: fieldErrorId(p.id), role: undefined, children: p.error }
+            {
+              id: fieldErrorId(p.id),
+              role: undefined,
+              children: p.error,
+              style: warning ? { color: tokens.colorPaletteYellowForeground2 } : undefined,
+            }
           : undefined
       }
       // The help, then the count: both in Field's hint, which it draws
@@ -447,7 +462,15 @@ function FluentFieldShell(p: FieldShellProps) {
  * focus bubbles up to it. Shown on hover and on focus — driven by
  * `useTooltipTrigger`, so every web implementation shows it alike.
  */
-function FluentErrorTooltip({ error, children }: { error: ReactNode; children: ReactNode }) {
+function FluentErrorTooltip({
+  error,
+  warning,
+  children,
+}: {
+  error: ReactNode;
+  warning: boolean;
+  children: ReactNode;
+}) {
   const [shown, handlers] = useTooltipTrigger();
   return (
     <Tooltip
@@ -457,10 +480,16 @@ function FluentErrorTooltip({ error, children }: { error: ReactNode; children: R
       positioning="below-start"
       content={{
         children: error,
-        style: {
-          backgroundColor: tokens.colorStatusDangerBackground3,
-          color: tokens.colorNeutralForegroundOnBrand,
-        },
+        style: warning
+          ? {
+              backgroundColor: tokens.colorPaletteYellowBackground1,
+              color: tokens.colorNeutralForeground1,
+              border: `${tokens.strokeWidthThin} solid ${tokens.colorPaletteYellowBorder2}`,
+            }
+          : {
+              backgroundColor: tokens.colorStatusDangerBackground3,
+              color: tokens.colorNeutralForegroundOnBrand,
+            },
       }}
     >
       {/* A grid item of Field's: `min-width: 0` lets it shrink below the
@@ -469,6 +498,24 @@ function FluentErrorTooltip({ error, children }: { error: ReactNode; children: R
       <div {...handlers} style={{ minWidth: 0 }}>{children}</div>
     </Tooltip>
   );
+}
+
+// A warning's border. Fluent draws a red border from `aria-invalid`, which a
+// warning keeps (it is still a validation message); this is Fluent's own
+// invalid rule in the warning colour, and `mergeClasses` keeps the later of
+// two rules for one property and selector, so it wins wherever it is merged
+// after Fluent's — an `Input` / `Textarea` root, a `Select`'s select slot.
+const useWarningStyles = makeStyles({
+  border: {
+    ":not(:focus-within),:hover:not(:focus-within)": {
+      ...shorthands.borderColor(tokens.colorPaletteYellowBorder2),
+    },
+  },
+});
+
+function useWarningBorder(tone: ErrorTone | undefined): string | undefined {
+  const styles = useWarningStyles();
+  return tone === "warning" ? styles.border : undefined;
 }
 
 // ── Frame: Fluent's own Input, the control in its slot ────────────────
@@ -482,12 +529,14 @@ function FluentErrorTooltip({ error, children }: { error: ReactNode; children: R
 
 function FluentInputFrame(p: InputFrameProps) {
   const css = useCss();
+  const warn = useWarningBorder(p.invalid ? p.errorTone : undefined);
   const { look: fieldLook, classes: fieldClasses } = useContext(FluentFieldLookContext);
   const [focused, setFocused] = useState(false);
   const state: FrameState = {
     focused,
     filled: !!p.filled,
     invalid: !!p.invalid,
+    errorTone: p.invalid ? p.errorTone : undefined,
     disabled: !!p.disabled,
     readOnly: !!p.readOnly,
     multiline: !!p.multiline,
@@ -518,7 +567,7 @@ function FluentInputFrame(p: InputFrameProps) {
     // Textarea has no content slots: adornments sit beside it.
     const area = (
       <Textarea
-        className={fieldClasses?.control}
+        className={mergeClasses(fieldClasses?.control, warn)}
         style={mergeCss(fieldLook?.control, css(p.style))}
         disabled={p.disabled}
         resize="vertical"
@@ -537,7 +586,7 @@ function FluentInputFrame(p: InputFrameProps) {
   }
   return (
     <Input
-      className={fieldClasses?.control}
+      className={mergeClasses(fieldClasses?.control, warn)}
       style={mergeCss(fieldLook?.control, css(p.style))}
       disabled={p.disabled}
       contentBefore={p.start !== undefined ? <>{slot(p.start)}</> : undefined}
@@ -548,7 +597,7 @@ function FluentInputFrame(p: InputFrameProps) {
 }
 
 function FluentTextField(p: TextFieldRenderProps): Rendered {
-  const { lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error });
+  const { lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error, errorTone: p.errorTone });
   const Shell = useFieldShell();
   const Frame = useInputFrame();
   const ctl = useTextInput(p.field);
@@ -583,6 +632,7 @@ function FluentTextField(p: TextFieldRenderProps): Rendered {
       errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
+      errorTone={p.errorTone}
       style={p.shellStyle}
     >
       <Frame
@@ -591,6 +641,7 @@ function FluentTextField(p: TextFieldRenderProps): Rendered {
         describedBy={describedBy({ ...p, count })}
         controlRef={ctl.elementRef}
         invalid={!!p.error}
+        errorTone={p.errorTone}
         required={p.required}
         disabled={ctl.state.disabled}
         readOnly={ctl.state.readOnly}
@@ -640,7 +691,7 @@ function FluentTextField(p: TextFieldRenderProps): Rendered {
 
 function FluentDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
   const css = useCss();
-  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error });
+  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error, errorTone: p.errorTone });
   const Shell = useFieldShell();
   const ctl = useDisplayValue(p.field, p);
   // The icons either side of the value, spaced as Fluent spaces an
@@ -690,6 +741,7 @@ function FluentDisplayOnly(p: DisplayOnlyRenderProps): Rendered {
       errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
+      errorTone={p.errorTone}
       style={p.shellStyle}
     >
       {text}
@@ -714,7 +766,7 @@ function BesideSelect(p: { start?: ReactNode; end?: ReactNode; children: ReactNo
 }
 
 function FluentCheckbox(p: CheckboxRenderProps): Rendered {
-  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error });
+  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error, errorTone: p.errorTone });
   const Shell = useFieldShell();
   const ctl = useCheckbox(p.field);
   return ctl.rendered(
@@ -734,6 +786,7 @@ function FluentCheckbox(p: CheckboxRenderProps): Rendered {
       errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
+      errorTone={p.errorTone}
       style={p.shellStyle}
     >
       <Checkbox
@@ -757,7 +810,7 @@ function FluentCheckbox(p: CheckboxRenderProps): Rendered {
 /** Fluent has no checkbox group: its checkboxes in a labelled `role="group"`. */
 function FluentCheckList(p: CheckListRenderProps): Rendered {
   const css = useCss();
-  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error });
+  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error, errorTone: p.errorTone });
   const Shell = useFieldShell();
   const ctl = useMultiSelectController(p.field, p.options);
   const keys = optionKeys(ctl.options);
@@ -779,6 +832,7 @@ function FluentCheckList(p: CheckListRenderProps): Rendered {
       errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
+      errorTone={p.errorTone}
       style={p.shellStyle}
     >
       <div
@@ -812,8 +866,9 @@ function FluentCheckList(p: CheckListRenderProps): Rendered {
 
 /** Fluent's `Select` is a native `<select>`: the string round-trip for free. */
 function FluentSelect(p: SelectRenderProps): Rendered {
+  const warn = useWarningBorder(p.error ? p.errorTone : undefined);
   const css = useCss();
-  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error });
+  const { look: fieldLook, cls, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error, errorTone: p.errorTone });
   const Shell = useFieldShell();
   const ctl = useSelectController(p.field, p.options);
   const keys = optionKeys(ctl.options);
@@ -832,6 +887,7 @@ function FluentSelect(p: SelectRenderProps): Rendered {
       errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
+      errorTone={p.errorTone}
       style={p.shellStyle}
     >
       <BesideSelect start={webIcon(p.startIcon)} end={webIcon(p.endIcon)}>
@@ -841,7 +897,11 @@ function FluentSelect(p: SelectRenderProps): Rendered {
           className={cls("control")}
           style={mergeCss(fieldLook?.control, css(p.style))}
           // The `<select>` itself is the text: Fluent's root is a wrapper around it.
-          select={fieldLook?.text || cls("text") ? { className: cls("text"), style: fieldLook?.text } : undefined}
+          select={
+            fieldLook?.text || cls("text") || warn
+              ? { className: mergeClasses(cls("text"), warn), style: fieldLook?.text }
+              : undefined
+          }
           aria-describedby={describedBy(p)}
           aria-invalid={p.error ? true : undefined}
           aria-required={p.required || undefined}
@@ -866,7 +926,7 @@ function FluentSelect(p: SelectRenderProps): Rendered {
 
 function FluentRadio(p: RadioRenderProps): Rendered {
   const css = useCss();
-  const { look: fieldLook, cls, entryClass, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error });
+  const { look: fieldLook, cls, entryClass, lookContext } = useFluentFieldLook(p.look, { invalid: !!p.error, errorTone: p.errorTone });
   const Shell = useFieldShell();
   const ctl = useSelectController(p.field, p.options);
   const keys = optionKeys(ctl.options);
@@ -887,6 +947,7 @@ function FluentRadio(p: RadioRenderProps): Rendered {
       errorPlacement={p.errorPlacement}
       helpLabel={p.helpLabel}
       error={p.error}
+      errorTone={p.errorTone}
       style={p.shellStyle}
     >
       <RadioGroup
