@@ -1145,9 +1145,11 @@ proof does not depend on it); a device re-check of press and focus reaching a fu
 - **Next:** more scenarios in ServiceTas (journeys with data: linking MAST, a renewal, the inbox), and
   generated ones for breadth; the actions and custom displays a form needs; DateTime and Time pickers.
 - **Release notes** are [`FORMS-V2-CHANGELOG.md`](./FORMS-V2-CHANGELOG.md) from alpha.10 on; the lists below are where alpha.10's came from.
-- **Releasing:** the eight v2 packages are bumped to `0.1.0-alpha.18` (lock-step) for `rush publish-alpha`.
-  Its note is the changelog's `0.1.0-alpha.18`: a forms-fluent dialog that has closed keeps no focus trap,
-  so clicking a field outside it no longer loses focus. Nothing to change. Nothing in production depends on it.
+- **Releasing:** the eight v2 packages are bumped to `0.1.0-alpha.19` (lock-step) for `rush publish-alpha`.
+  Its note is the changelog's `0.1.0-alpha.19`: `errorTone`, a shown error as an `"error"` or a
+  `"warning"`, decided by the app (a field's own, or a `FieldDefaults` rule over the control) and drawn
+  in yellow by forms-fluent. A widget that lists its shell and frame props forwards `errorTone`.
+  Nothing in production depends on it.
 - **Undecided:** how ServiceTas's forms move from classes to looks (one conversion that keeps the
   designer, or on to JSX), and with it whether `look` goes in the C# schema and `forms-schema` and where the
   converter runs; group `layout`
