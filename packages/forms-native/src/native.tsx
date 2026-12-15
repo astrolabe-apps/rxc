@@ -1907,6 +1907,7 @@ function NativeElements(p: CollectionRenderProps<unknown>) {
       widget="elements"
       id={p.id}
       label={p.label}
+      hideLabel={p.hideLabel}
       labelAs="legend"
       surface="custom"
       required={p.required}
