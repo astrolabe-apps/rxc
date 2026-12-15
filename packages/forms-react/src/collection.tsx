@@ -247,6 +247,7 @@ export function collectionRenderer<T, P extends object = {}>(
       field: control,
       id,
       label: getProp(rc, props.label),
+      hideLabel: getProp(rc, props.hideLabel) || undefined,
       required,
       error: state.touched && own.length ? own[0] : undefined,
       helpText: getProp(rc, props.helpText),

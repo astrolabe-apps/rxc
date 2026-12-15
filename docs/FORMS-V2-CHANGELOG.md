@@ -11,6 +11,14 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Fixed
+
+- `hideLabel` on `Elements` (and any collection): the boundary now hands it to the implementation,
+  and html, MUI, Ant, Fluent and native pass it to the shell, so the legend names the group without
+  being drawn. It was accepted and dropped, the label drawn regardless.
+
 ## 0.1.0-alpha.19
 
 ### What you change

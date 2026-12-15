@@ -604,6 +604,26 @@ export function describeConformance(impl: Implementation): void {
       }
     });
 
+    it("names a collection by a label it does not draw (hideLabel)", () => {
+      const pets = ctx.newControl([{ name: "Rex" }]);
+      mount(
+        <Elements field={pets} id="p" label="Pets" hideLabel required>
+          {(row) => <TextField field={(row as Control<{ name: string }>).fields.name} label="Name" />}
+        </Elements>,
+      );
+      // The legend is under its id and not drawn — or, where a platform names
+      // by a string, not there at all — and nothing on screen reads its words.
+      const el = byId("p-label");
+      expect([el?.textContent?.includes("Pets") ?? true, !el || clipped(el)]).toEqual([true, true]);
+      const drawn = [...container.querySelectorAll("*")].filter(
+        (e) =>
+          !clipped(e) &&
+          !e.closest('[aria-hidden="true"]') &&
+          [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.includes("Pets")),
+      );
+      expect(drawn).toHaveLength(0);
+    });
+
     it("puts a field's help behind a button at the label's end, still its description (labelEnd)", () => {
       const opts = [
         { name: "Ay", value: "a" },

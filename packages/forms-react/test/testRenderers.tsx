@@ -103,7 +103,11 @@ function Contents(p: GroupRenderProps) {
 
 function Elements(p: CollectionRenderProps<unknown>) {
   return (
-    <ul data-elements data-error={p.error ? String(p.error) : undefined}>
+    <ul
+      data-elements
+      data-error={p.error ? String(p.error) : undefined}
+      data-hidden-label={p.hideLabel ? "" : undefined}
+    >
       {p.elements.length === 0 && p.empty}
       {p.elements.map((e) => (
         <li key={e.key} data-row={e.index}>

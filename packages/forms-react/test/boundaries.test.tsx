@@ -1043,6 +1043,18 @@ describe("the collection boundary", () => {
     expect($$("input")[1]).toBe(first);
   });
 
+  it("hands over hideLabel resolved", () => {
+    const hide = dom.ctx.newControl(true);
+    mount(
+      <List field={dom.ctx.newControl<unknown[]>([])} label="Pets" hideLabel={hide}>
+        {() => null}
+      </List>,
+    );
+    expect($("[data-elements]")!.hasAttribute("data-hidden-label")).toBe(true);
+    set(hide, false);
+    expect($("[data-elements]")!.hasAttribute("data-hidden-label")).toBe(false);
+  });
+
   it("shows the empty slot with no elements", () => {
     mount(<Pets pets={dom.ctx.newControl<Pet[]>([])} />);
     expect($("[data-empty]")).not.toBeNull();

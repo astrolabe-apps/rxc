@@ -1121,6 +1121,7 @@ export function ElementsList(
       widget="elements"
       id={p.id}
       label={p.label}
+      hideLabel={p.hideLabel}
       labelAs="legend"
       surface="custom"
       required={p.required}
