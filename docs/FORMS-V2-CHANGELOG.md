@@ -13,6 +13,12 @@ through each release's list from yours upward. A release with nothing there need
 
 ## Unreleased
 
+### Added
+
+- `Length` is exported from `@rx-controls/forms-react`: the length a `PortableStyle` takes (a
+  number in logical units, or a `"N%"` string). Every `PortableStyle` property is documented in
+  the API reference, as are the parts of `HtmlLook`, `NativeLook` and `LegacyClassSlots`.
+
 ### Fixed
 
 - `hideLabel` on `Elements` (and any collection): the boundary now hands it to the implementation,

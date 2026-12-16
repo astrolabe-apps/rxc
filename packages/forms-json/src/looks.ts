@@ -19,14 +19,21 @@ import type { ClassLook, ClassValue } from "@rx-controls/forms-react";
  * @group Hosts
  */
 export interface LegacyClassSlots {
+  /** The control's own classes; the look's `control` part. */
   styleClass?: unknown;
+  /** The classes on the control's words; the look's `text` part. */
   textClass?: unknown;
+  /** The classes on what sits in the parent (a field's shell, a group's wrapper); the look's `shell` part. */
   layoutClass?: unknown;
+  /** The label's classes; the look's `label` part, for a control that draws a label. */
   labelClass?: unknown;
+  /** The classes on the label's words; the look's `labelText` part, for a control that draws a label. */
   labelTextClass?: unknown;
   /** A radio's per-option classes: `renderOptions.entryWrapperClass`, `selectedClass`, `notSelectedClass`. */
   entryWrapperClass?: unknown;
+  /** A radio option's classes while it is the chosen one; the look's `selected` part. */
   selectedClass?: unknown;
+  /** A radio option's classes while it is not; the look's `notSelected` part. */
   notSelectedClass?: unknown;
   /** An icon's own classes: an icon display's, or an icon adornment's `iconClass`. */
   iconClass?: unknown;
@@ -124,7 +131,12 @@ export function legacyLook(
   kind: string,
   slots: LegacyClassSlots,
   labelled: boolean,
-): { name: string; parts: ClassLook } | undefined {
+): {
+  /** The look's name — {@link legacyLookName} of its key. */
+  name: string;
+  /** What the look gives each part: the classes as the form wrote them. */
+  parts: ClassLook;
+} | undefined {
   const key = legacyLookKey(kind, slots, labelled);
   if (key === undefined) return undefined;
   const parts: ClassLook = {};

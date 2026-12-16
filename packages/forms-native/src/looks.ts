@@ -22,7 +22,10 @@ import {
 export type NativeLookPart =
   | PortableStyle
   | ((state: LookState) => PortableStyle)
-  | { replace: PortableStyle | ((state: LookState) => PortableStyle) };
+  | {
+      /** Stands in for the implementation's own styling of the element and every part before it. */
+      replace: PortableStyle | ((state: LookState) => PortableStyle);
+    };
 
 /**
  * One look: the parts of a boundary it styles. A part left out says nothing.
@@ -39,14 +42,23 @@ export type NativeLookPart =
  * @group Theming
  */
 export interface NativeLook {
+  /** What sits in the parent: a field's wrapper, a group's wrapper. */
   shell?: NativeLookPart;
+  /** The control, a group's body, an action's button. */
   control?: NativeLookPart;
+  /** The element's words. */
   text?: NativeLookPart;
+  /** A label's container. */
   label?: NativeLookPart;
+  /** A label's words — the same `Text` as `label` on native. */
   labelText?: NativeLookPart;
+  /** Around an action's icon. */
   icon?: NativeLookPart;
+  /** A radio's option wrapper, on every option. */
   entry?: NativeLookPart;
+  /** A radio's option wrapper while it is the chosen one. */
   selected?: NativeLookPart;
+  /** A radio's option wrapper while it is not. */
   notSelected?: NativeLookPart;
 }
 

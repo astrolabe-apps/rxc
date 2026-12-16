@@ -346,7 +346,10 @@ export interface HtmlTheme {
    * `colors` maps a token to a colour value. `$accent/10` is that colour at
    * 10%, for a `#rgb` / `#rrggbb` token.
    */
-  tokens: { colors: Record<string, string> };
+  tokens: {
+    /** A token's name (`accent`, no `$`) to its colour value. */
+    colors: Record<string, string>;
+  };
   /** The `visibility` slot. */
   visibility: {
     /**
@@ -584,11 +587,17 @@ export interface HtmlTheme {
  * @group Theming
  */
 export interface HtmlLook {
+  /** What sits in the parent: a group's wrapper, a field's shell. */
   shell?: HtmlLookPart;
+  /** The element the author's `className` styles: a group's body, a button, an image, a text display's element. */
   control?: HtmlLookPart;
+  /** The element's words: a button's text, a text display's inner span. */
   text?: HtmlLookPart;
+  /** A label's container; a group's title. */
   label?: HtmlLookPart;
+  /** A label's words — the same element as `label` on the web. */
   labelText?: HtmlLookPart;
+  /** Around an action's icon and a field's start / end icons; an icon display's own element. */
   icon?: HtmlLookPart;
   /** A radio's option wrapper, on every option. */
   entry?: HtmlLookPart;
@@ -623,7 +632,10 @@ export type HtmlLookPart =
   | string
   | PortableStyle
   | ((state: LookState) => PortableStyle)
-  | { replace: string | PortableStyle | ((state: LookState) => PortableStyle) };
+  | {
+      /** Stands in for the slot's own classes and every part before it. */
+      replace: string | PortableStyle | ((state: LookState) => PortableStyle);
+    };
 
 /**
  * Every property optional, recursively — except functions and React nodes,

@@ -43,8 +43,13 @@ export function lookNames(look: LookRef | undefined): readonly string[] {
   return look === undefined ? [] : typeof look === "string" ? [look] : look;
 }
 
-/** A length: a number is a logical unit (React Native's, and CSS's reference pixel). */
-type Length = number | `${number}%`;
+/**
+ * A length: a number is a logical unit (React Native's, and CSS's reference
+ * pixel), a string a percentage of the containing element.
+ *
+ * @group Authoring
+ */
+export type Length = number | `${number}%`;
 
 /**
  * The CSS that means the same on the web and on React Native: what a boundary's
@@ -68,16 +73,27 @@ type Length = number | `${number}%`;
  */
 export interface PortableStyle {
   // flex layout
+  /** `"none"` takes the element out of the layout; `"flex"` makes it a flex container (every React Native view is one). */
   display?: "flex" | "none";
+  /** The main axis of a flex container. Defaults differ — `row` on the web, `column` on React Native — so a look that cares sets it. */
   flexDirection?: "row" | "column" | "row-reverse" | "column-reverse";
+  /** Whether a flex container's children wrap onto further lines. */
   flexWrap?: "nowrap" | "wrap" | "wrap-reverse";
+  /** A positive number grows and shrinks the element from a zero basis, as React Native's `flex`; prefer `flexGrow` / `flexShrink` / `flexBasis` for anything else. */
   flex?: number;
+  /** How much of a flex container's spare room the element takes, relative to its siblings. */
   flexGrow?: number;
+  /** How much the element gives up when a flex container is short of room. React Native's default is `0`, the web's `1`. */
   flexShrink?: number;
+  /** The element's size along the main axis before growing or shrinking. */
   flexBasis?: Length | "auto";
+  /** How a flex container places its children across the main axis. */
   alignItems?: "flex-start" | "flex-end" | "center" | "stretch" | "baseline";
+  /** How the element places itself across its flex container's main axis, over the container's `alignItems`. */
   alignSelf?: "auto" | "flex-start" | "flex-end" | "center" | "stretch" | "baseline";
+  /** How a wrapping flex container places its lines across the main axis. */
   alignContent?: "flex-start" | "flex-end" | "center" | "stretch" | "space-between" | "space-around";
+  /** How a flex container places its children along the main axis. */
   justifyContent?:
     | "flex-start"
     | "flex-end"
@@ -85,68 +101,128 @@ export interface PortableStyle {
     | "space-between"
     | "space-around"
     | "space-evenly";
+  /** Space between a flex container's children, in both directions. */
   gap?: number;
+  /** Space between a flex container's rows. */
   rowGap?: number;
+  /** Space between a flex container's columns. */
   columnGap?: number;
   // box
+  /** The element's width. */
   width?: Length | "auto";
+  /** The element's height. */
   height?: Length | "auto";
+  /** The narrowest the element may be. */
   minWidth?: Length;
+  /** The shortest the element may be. */
   minHeight?: Length;
+  /** The widest the element may be. */
   maxWidth?: Length;
+  /** The tallest the element may be. */
   maxHeight?: Length;
+  /** Space outside the element, on every side. */
   margin?: Length | "auto";
+  /** Space outside the element, above it. */
   marginTop?: Length | "auto";
+  /** Space outside the element, to its right. */
   marginRight?: Length | "auto";
+  /** Space outside the element, below it. */
   marginBottom?: Length | "auto";
+  /** Space outside the element, to its left. */
   marginLeft?: Length | "auto";
+  /** Space outside the element, left and right. */
   marginHorizontal?: Length | "auto";
+  /** Space outside the element, above and below. */
   marginVertical?: Length | "auto";
+  /** Space inside the element's border, on every side. */
   padding?: Length;
+  /** Space inside the element's border, at the top. */
   paddingTop?: Length;
+  /** Space inside the element's border, on the right. */
   paddingRight?: Length;
+  /** Space inside the element's border, at the bottom. */
   paddingBottom?: Length;
+  /** Space inside the element's border, on the left. */
   paddingLeft?: Length;
+  /** Space inside the element's border, left and right. */
   paddingHorizontal?: Length;
+  /** Space inside the element's border, top and bottom. */
   paddingVertical?: Length;
+  /** Width over height, for an element given only one of the two. */
   aspectRatio?: number;
+  /** What happens to content larger than the element: shown, clipped, or scrolled. */
   overflow?: "visible" | "hidden" | "scroll";
+  /** `absolute` places the element by `top` / `right` / `bottom` / `left` within its nearest positioned ancestor, out of the flow. */
   position?: "relative" | "absolute";
+  /** With `position`, the offset from the top. */
   top?: Length;
+  /** With `position`, the offset from the right. */
   right?: Length;
+  /** With `position`, the offset from the bottom. */
   bottom?: Length;
+  /** With `position`, the offset from the left. */
   left?: Length;
+  /** Stacking order among positioned siblings. */
   zIndex?: number;
   // surface
+  /** The fill behind the element: a colour or a `$token`. */
   backgroundColor?: string;
+  /** From `0` (invisible) to `1` (opaque), the element and everything in it. */
   opacity?: number;
+  /** The border's width on every side. */
   borderWidth?: number;
+  /** The top border's width. */
   borderTopWidth?: number;
+  /** The right border's width. */
   borderRightWidth?: number;
+  /** The bottom border's width. */
   borderBottomWidth?: number;
+  /** The left border's width. */
   borderLeftWidth?: number;
+  /** The border's colour on every side: a colour or a `$token`. */
   borderColor?: string;
+  /** The top border's colour. */
   borderTopColor?: string;
+  /** The right border's colour. */
   borderRightColor?: string;
+  /** The bottom border's colour. */
   borderBottomColor?: string;
+  /** The left border's colour. */
   borderLeftColor?: string;
+  /** How the border is drawn. A border shows only with a width. */
   borderStyle?: "solid" | "dotted" | "dashed";
+  /** The rounding of every corner. */
   borderRadius?: number;
+  /** The rounding of the top-left corner. */
   borderTopLeftRadius?: number;
+  /** The rounding of the top-right corner. */
   borderTopRightRadius?: number;
+  /** The rounding of the bottom-left corner. */
   borderBottomLeftRadius?: number;
+  /** The rounding of the bottom-right corner. */
   borderBottomRightRadius?: number;
+  /** A shadow, in CSS's `box-shadow` syntax. */
   boxShadow?: string;
   // text
+  /** The colour of the words: a colour or a `$token`. */
   color?: string;
+  /** The size of the words, in logical units. */
   fontSize?: number;
+  /** How heavy the words are. */
   fontWeight?: "normal" | "bold" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
+  /** Upright or italic words. */
   fontStyle?: "normal" | "italic";
+  /** The typeface; it must be loaded on every platform the look is drawn on. */
   fontFamily?: string;
+  /** The height of a line of words, in logical units (not a multiplier, as CSS also allows). */
   lineHeight?: number;
+  /** Extra space between letters, in logical units. */
   letterSpacing?: number;
+  /** How lines of words are placed across their container. */
   textAlign?: "left" | "right" | "center" | "justify";
+  /** Lines drawn through or under the words. */
   textDecorationLine?: "none" | "underline" | "line-through" | "underline line-through";
+  /** The case the words are shown in. */
   textTransform?: "none" | "uppercase" | "lowercase" | "capitalize";
 }
 
@@ -173,7 +249,9 @@ const TEXT_KEYS: ReadonlySet<string> = new Set([
  * @group Implementations
  */
 export function splitPortableStyle(style: PortableStyle | undefined): {
+  /** The box properties, for the container. */
   box: PortableStyle;
+  /** The text properties, for the words. */
   text: PortableStyle;
 } {
   const box: Record<string, unknown> = {};
@@ -208,7 +286,9 @@ export interface LookState {
    * tell it.
    */
   errorTone?: "error" | "warning";
+  /** The element is disabled. */
   disabled: boolean;
+  /** The element has focus. */
   focused: boolean;
   /** The element is being pressed (a button held down). */
   pressed: boolean;

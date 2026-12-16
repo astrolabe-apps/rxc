@@ -24,6 +24,12 @@
       "notDocumented": true
     }
   },
+  "externalSymbolLinkMappings": {
+    "react-native": {
+      "ViewStyle": "https://reactnative.dev/docs/view-style-props",
+      "TextStyle": "https://reactnative.dev/docs/text-style-props"
+    }
+  },
   "out": "api-docs",
   "readme": "none",
   "validation": {

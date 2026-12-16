@@ -407,7 +407,7 @@ export interface NativeTheme {
     title: TextStyle;
     /** The button row. */
     actions: ViewStyle;
-    /** The row holding the heading and, with {@link closeIcon}, the close. */
+    /** The row holding the heading and, with `closeIcon`, the close. */
     header: ViewStyle;
     /**
      * The close as an icon beside the heading, a button named "Close", in place of the
@@ -466,7 +466,10 @@ export interface NativeTheme {
    * colour value. `$accent/10` is that colour at 10%, for a `#rgb` / `#rrggbb`
    * token.
    */
-  tokens: { colors: Record<string, string> };
+  tokens: {
+    /** A token's name (`accent`, no `$`) to its colour value. */
+    colors: Record<string, string>;
+  };
   /** The chrome-less collection. */
   elements: {
     /** Around the rows. */
@@ -824,8 +827,13 @@ export type DeepPartial<T> = {
  * @group Theming
  */
 export type PartialNativeTheme = Omit<DeepPartial<NativeTheme>, "looks" | "tokens"> & {
+  /** Looks added by name, each replacing the enclosing theme's look of that name. */
   looks?: Record<string, NativeLook>;
-  tokens?: { colors?: Record<string, string> };
+  /** Tokens added by name over the enclosing theme's. */
+  tokens?: {
+    /** A token's name (`accent`, no `$`) to its colour value. */
+    colors?: Record<string, string>;
+  };
 };
 
 /** `over` onto `base`: groups merge, anything else replaces. */
