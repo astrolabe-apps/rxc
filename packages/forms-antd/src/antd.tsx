@@ -1466,6 +1466,13 @@ function AntDisclosure(p: DisclosureRenderProps) {
 }
 
 /** `forceRender` mounts the body before first open; `destroyOnHidden={false}` keeps it. */
+/** A heading element in the type of whatever it sits in. */
+const inheritHeading: CSSProperties = {
+  margin: 0,
+  font: "inherit",
+  color: "inherit",
+};
+
 function AntDialog(p: DialogRenderProps) {
   if (p.inline)
     return (
@@ -1481,16 +1488,21 @@ function AntDialog(p: DialogRenderProps) {
       open={p.open}
       onCancel={p.onClose}
       onOk={p.onClose}
-      title={p.title}
+      // A heading inside Ant's title, which names the modal; Ant's own type kept.
+      title={p.title && <h2 style={inheritHeading}>{p.title}</h2>}
       forceRender
       destroyOnHidden={false}
+      // Ant's own corner close is a Close action too.
+      closable={p.closeAction}
       footer={
-        <Action
-          actionId={StandardActionIds.close}
-          text="Close"
-          look="secondary"
-          onClick={p.onClose}
-        />
+        p.closeAction ? (
+          <Action
+            actionId={StandardActionIds.close}
+            text="Close"
+            look="secondary"
+            onClick={p.onClose}
+          />
+        ) : null
       }
     >
       {p.content}

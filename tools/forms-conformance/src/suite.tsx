@@ -1207,6 +1207,32 @@ export function describeConformance(impl: Implementation): void {
       expect(document.activeElement).toBe(opener);
     });
 
+    it("titles a dialog with a heading that names it, and leaves out its Close when the content brings its own", async () => {
+      const open = ctx.newControl(false);
+      const showClose = ctx.newControl<boolean | undefined>(undefined);
+      const stayed = vi.fn();
+      mount(
+        <Dialog open={open} onClose={() => void set(open, false)} title="Leaving" closeAction={showClose}>
+          <Action actionId="stay" text="No, stay" onClick={stayed} />
+        </Dialog>,
+      );
+      set(open, true);
+      await flush();
+      // A heading at the top of the dialog's own outline, and the dialog's name.
+      const heading = [...document.querySelectorAll('[role="heading"], h1, h2, h3, h4, h5, h6')].find(
+        (h) => h.textContent?.trim() === "Leaving",
+      );
+      expect(heading?.getAttribute("aria-level") ?? heading?.tagName.slice(1)).toBe("2");
+      const dialog = heading!.closest('dialog, [role="dialog"]');
+      const by = dialog?.getAttribute("aria-labelledby");
+      expect(by ? texts(by) : dialog?.getAttribute("aria-label")).toBe("Leaving");
+      // Its own Close by default; none when told the content has its own.
+      expect(buttonNamed("Close")).toBeDefined();
+      set(showClose, false);
+      await flush();
+      expect([buttonNamed("Close"), !!buttonNamed("No, stay")]).toEqual([undefined, true]);
+    });
+
     it("refuses the wizard's Next on an invalid page, and advances on a valid one", async () => {
       const page = ctx.newControl<number | undefined>(0);
       const name = ctx.newControl("");

@@ -1486,14 +1486,16 @@ function MuiDialogImpl(p: DialogRenderProps) {
     <MuiDialog open={p.open} onClose={p.onClose} keepMounted fullWidth>
       {p.title && <DialogTitle>{p.title}</DialogTitle>}
       <DialogContent>{p.content}</DialogContent>
-      <DialogActions>
-        <Action
-          actionId={StandardActionIds.close}
-          text="Close"
-          look="secondary"
-          onClick={p.onClose}
-        />
-      </DialogActions>
+      {p.closeAction && (
+        <DialogActions>
+          <Action
+            actionId={StandardActionIds.close}
+            text="Close"
+            look="secondary"
+            onClick={p.onClose}
+          />
+        </DialogActions>
+      )}
     </MuiDialog>
   );
 }

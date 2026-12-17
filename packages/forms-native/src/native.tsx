@@ -1840,6 +1840,9 @@ function NativeWizard(p: WizardRenderProps) {
 function NativeDialog(p: DialogRenderProps) {
   const t = useNativeTheme().dialog;
   const icon = useIcon();
+  // The theme's close icon is its Close action: left off with the button.
+  const closeIcon = p.closeAction && t.closeIcon != null;
+  const titleId = useId();
   if (p.inline)
     return (
       <View {...sp(t.inline)}>
@@ -1860,15 +1863,20 @@ function NativeDialog(p: DialogRenderProps) {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={p.onClose}>
       <View {...sp(t.backdrop, p.hidden && { display: "none" })}>
-        <View role="dialog" aria-modal {...sp(t.surface)}>
-          {(p.title != null || t.closeIcon != null) && (
+        <View
+          role="dialog"
+          aria-modal
+          {...sp(t.surface)}
+          {...webOnly({ "aria-labelledby": p.title != null ? titleId : undefined })}
+        >
+          {(p.title != null || closeIcon) && (
             <View {...sp(t.header)}>
               {p.title != null && (
-                <Text role="heading" {...sp(SHRINK, t.title)}>
+                <Text id={titleId} role="heading" aria-level={2} {...sp(SHRINK, t.title)}>
                   {p.title}
                 </Text>
               )}
-              {t.closeIcon != null && (
+              {closeIcon && (
                 <Pressable role="button" aria-label="Close" onPress={p.onClose}>
                   {icon(t.closeIcon, t.closeIconStyle, true)}
                 </Pressable>
@@ -1877,7 +1885,7 @@ function NativeDialog(p: DialogRenderProps) {
           )}
           {/* The content scrolls within the surface, which a theme may bound (maxHeight). */}
           <ScrollView {...sp(SHRINK)}>{p.content}</ScrollView>
-          {t.closeIcon == null && (
+          {p.closeAction && t.closeIcon == null && (
             <View {...sp(t.actions)}>
               <Action
                 actionId={StandardActionIds.close}

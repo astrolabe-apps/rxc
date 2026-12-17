@@ -1208,6 +1208,7 @@ function HtmlDialog(p: DialogRenderProps) {
   const look = lookParts("dialog", p.look, theme.looks);
   const ls = useLookStyles(look);
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const el = ref.current;
     if (!el || p.inline) return;
@@ -1232,6 +1233,7 @@ function HtmlDialog(p: DialogRenderProps) {
       className={lookClass(t.className, look?.control)}
       style={ls.style("control", portableCss(p.style, theme.tokens.colors))}
       data-look={lookAttr(p.look)}
+      aria-labelledby={p.title ? titleId : undefined}
       // Not `onClose`: the native `close` event also fires when the effect
       // above closes the dialog because `open` went false, which would tell
       // the author the user dismissed a dialog their own code closed. Escape
@@ -1248,16 +1250,23 @@ function HtmlDialog(p: DialogRenderProps) {
         if (e.key === "Enter" && el.tagName === "INPUT") e.preventDefault();
       }}
     >
-      {p.title && <strong className={t.title}>{p.title}</strong>}
+      {/* A modal starts its own outline: its title is the top of it, and names it. */}
+      {p.title && (
+        <h2 id={titleId} className={t.title}>
+          {p.title}
+        </h2>
+      )}
       {p.content}
-      <div className={t.actions} style={{ marginTop: 12 }}>
-        <Action
-          actionId={StandardActionIds.close}
-          text="Close"
-          look="secondary"
-          onClick={p.onClose}
-        />
-      </div>
+      {p.closeAction && (
+        <div className={t.actions} style={{ marginTop: 12 }}>
+          <Action
+            actionId={StandardActionIds.close}
+            text="Close"
+            look="secondary"
+            onClick={p.onClose}
+          />
+        </div>
+      )}
     </dialog>
   );
 }

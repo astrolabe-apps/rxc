@@ -774,8 +774,15 @@ export interface DialogProps {
   open: FormProp<boolean>;
   /** The user dismissed the dialog. */
   onClose?: () => void;
-  /** The heading. */
+  /** The heading, drawn as a heading that names the dialog. */
   title?: FormProp<ReactNode>;
+  /**
+   * Draw the implementation's own Close action (its button, or a close icon).
+   * `false` for a dialog whose content brings its own way out — "Yes, go
+   * ahead" / "No, stay" — so it does not offer a third. Escape, a back button
+   * and the backdrop still dismiss it through `onClose`. Defaults to `true`.
+   */
+  closeAction?: FormProp<boolean | undefined>;
   /** Hide the dialog and its content. */
   hidden?: FormProp<boolean | undefined>;
   /** Lock the content. */
@@ -813,8 +820,16 @@ export interface DialogRenderProps {
    * Decided by the boundary, so no implementation has to know design mode.
    */
   inline: boolean;
-  /** The heading. */
+  /**
+   * The heading. Drawn as a heading (level 2: a modal starts its own outline)
+   * that names the dialog.
+   */
   title?: ReactNode;
+  /**
+   * Draw the implementation's own Close action. `false`: the content brings
+   * its own, so draw none — `onClose` still answers Escape and the backdrop.
+   */
+  closeAction: boolean;
   /** The content, already scoped. Always rendered. */
   content: ReactNode;
   /**
@@ -879,6 +894,7 @@ export function dialogRenderer(
       open,
       inline,
       title: getProp(rc, props.title),
+      closeAction: getProp(rc, props.closeAction) ?? true,
       invalid: validation.showingErrors(rc),
       onClose: () => props.onClose?.(),
       hidden: scope.presence(rc) !== "rendered",
