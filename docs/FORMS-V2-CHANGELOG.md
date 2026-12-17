@@ -11,6 +11,28 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### What you change
+
+- A custom dialog implementation (`DialogRenderProps`) receives `closeAction: boolean`: draw your own
+  Close action only when it is `true`, and draw `title` as a level-2 heading that names the dialog.
+
+### Added
+
+- `Dialog` (forms-react): `closeAction`, `false` for a dialog whose content brings its own way out
+  ("Yes, go ahead" / "No, stay"), so the implementation draws no Close of its own: html's and the
+  others' footer button, Ant's corner close and native's theme `closeIcon`. Escape, the back button
+  and the backdrop still dismiss it through `onClose`. Defaults to `true`, so nothing changes for a
+  dialog that leaves it out.
+
+### Fixed
+
+- A dialog's title is a heading that names the dialog under every implementation. html drew it as a
+  `<strong>` and named the `<dialog>` by nothing, Ant drew it as a `div`, and native's heading had no
+  level; MUI and Fluent already drew an `<h2>`. html's Tailwind theme resets the `<h2>`'s margin and
+  size, so it looks as it did.
+
 ## 0.1.0-alpha.20
 
 ### Added

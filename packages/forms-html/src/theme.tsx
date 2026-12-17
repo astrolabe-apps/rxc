@@ -1069,7 +1069,7 @@ export const tailwindHtmlTheme: HtmlTheme = {
       "rxf-modal min-w-[360px] rounded-lg border border-gray-300 p-5 shadow-[0_12px_40px_rgba(0,0,0,0.18)] backdrop:bg-black/40",
     inline:
       "rxf-modal-inline rounded-lg border border-dashed border-gray-400 p-3",
-    title: "rxf-modal-title mb-3 block font-semibold",
+    title: "rxf-modal-title m-0 mb-3 block text-base font-semibold",
     actions: "rxf-row flex justify-end gap-2",
   },
   disclosure: {
