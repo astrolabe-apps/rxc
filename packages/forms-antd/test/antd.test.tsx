@@ -21,7 +21,9 @@ import {
   TextField,
   Wizard,
   Section,
+  type TabsProps,
 } from "@rx-controls/forms-react";
+import { HtmlThemeProvider } from "@rx-controls/forms-html";
 import { AntdLooksProvider, antdRenderers } from "../src/index";
 
 // React 19 warns unless this is set for `act()`.
@@ -66,6 +68,93 @@ const mount = (ui: ReactNode) =>
       </ControlContextProvider>,
     ),
   );
+
+/** Two tabs, the first holding a required field `a` left empty. */
+const twoTabs = (extra: Partial<TabsProps> = {}) => (
+  <Tabs
+    {...extra}
+    items={[
+      { key: "one", title: "First", children: <TextField field={ctx.newControl("")} id="a" required /> },
+      { key: "two", title: "Second", children: <p>Two</p> },
+    ]}
+  />
+);
+/** Ant's tab nodes (what a tab style lands on), their words, the panels and the bar. */
+const tabsDrawn = () => {
+  const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')];
+  return {
+    tabs,
+    nodes: tabs.map((t) => t.closest<HTMLElement>(".ant-tabs-tab")!),
+    words: tabs.map((t) => t.querySelector<HTMLElement>("span")!),
+    panels: tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")!)!),
+    list: container.querySelector<HTMLElement>('[role="tablist"]')!,
+  };
+};
+/** A colour as the DOM normalises it. */
+const colour = (c: string) => {
+  const e = document.createElement("i");
+  e.style.color = c;
+  return e.style.color;
+};
+
+describe("Ant: tabs", () => {
+  it("draws a tabs look from Ant's looks on the root, bar, each tab by state, its words and the panes", () => {
+    const looks = {
+      tabs: {
+        boxed: {
+          container: { opacity: 0.31 },
+          list: { opacity: 0.32 },
+          tab: { opacity: 0.33, color: "#010203" },
+          selected: { opacity: 0.34 },
+          panel: { opacity: 0.35 },
+        },
+      },
+    };
+    mount(<AntdLooksProvider looks={looks}>{twoTabs({ look: "boxed" })}</AntdLooksProvider>);
+    const { nodes, words, panels, list } = tabsDrawn();
+    expect(container.querySelector<HTMLElement>(".ant-tabs")!.style.opacity).toBe("0.31");
+    expect(list.closest<HTMLElement>('[style*="0.32"]')).not.toBeNull();
+    expect(nodes.map((n) => n.style.opacity)).toEqual(["0.34", "0.33"]);
+    // The words take the colour: Ant colours the button inside the node itself.
+    expect(words.map((w) => w.style.color)).toEqual([colour("#010203"), colour("#010203")]);
+    expect(panels.map((p) => p.style.opacity)).toEqual(["0.35", "0.35"]);
+  });
+
+  it("draws an html look's tab parts for a name Ant's looks lack, selected against notSelected", () => {
+    const theme = {
+      looks: {
+        strip: {
+          control: "h-c",
+          list: "h-l",
+          entry: "h-e",
+          selected: "h-s",
+          notSelected: "h-n",
+          text: "h-t",
+          panel: "h-p",
+        },
+      },
+    };
+    mount(<HtmlThemeProvider theme={theme}>{twoTabs({ look: "strip" })}</HtmlThemeProvider>);
+    const { nodes, words, panels, list } = tabsDrawn();
+    expect(container.querySelector(".ant-tabs.h-c")).not.toBeNull();
+    expect(list.closest(".h-l")).not.toBeNull();
+    expect(nodes.map((n) => ["h-e", "h-s", "h-n"].filter((c) => n.classList.contains(c)))).toEqual([
+      ["h-e", "h-s"],
+      ["h-e", "h-n"],
+    ]);
+    expect(words.every((w) => w.classList.contains("h-t"))).toBe(true);
+    expect(panels.every((p) => p.classList.contains("h-p"))).toBe(true);
+  });
+
+  it("keeps an invalid tab in the error colour when tabStyle sets a colour", () => {
+    mount(twoTabs({ tabStyle: { color: "#123456" } }));
+    act(() => tabsDrawn().tabs[1]!.click());
+    const { words } = tabsDrawn();
+    expect(words[0]!.hasAttribute("data-invalid")).toBe(true);
+    expect(words[0]!.style.color).toBe(colour("#ff4d4f"));
+    expect(words[1]!.style.color).toBe(colour("#123456"));
+  });
+});
 
 describe("Ant", () => {
   it("draws the frame's chrome from theme tokens through style", () => {

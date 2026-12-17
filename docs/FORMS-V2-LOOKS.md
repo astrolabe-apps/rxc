@@ -165,11 +165,23 @@ looks: Record<string, NativeLook> // parts are portable styles,
 | part | the element |
 |---|---|
 | `shell` | what sits in the parent: a field's shell, a group's wrapper |
-| `control` | the control; a group's body; an action's button |
-| `text` | the element's words |
+| `control` | the control; a group's body; an action's button; a tab strip's container |
+| `text` | the element's words; a tab's words |
 | `label` / `labelText` | a label's container and its words (one element on the web, so both land on it) |
 | `icon` | around an action's icon |
-| `entry` / `selected` / `notSelected` | a radio's option wrapper, and its two states |
+| `entry` / `selected` / `notSelected` | a radio's option wrapper, and its two states; every tab button, and by whether it is the active one |
+| `list` | a tab strip's row of tabs |
+| `panel` | every one of a tab strip's content panels |
+
+A **tab strip** takes a look on every part, and beside it `style` (the container), `tabStyle` (every tab
+button) and `panelStyle` (every panel), each laid over the look's part. The style props cannot tell the active
+tab from the others; a look's `selected` / `notSelected` can. An inactive panel stays hidden whatever its style
+says (an inline `display` would otherwise beat the `hidden` attribute and Ant's hiding class), and a tab's text
+properties go to its words — on React Native its `Text`, in Ant the label inside Ant's own button, in Fluent the
+`Tab`'s content. A panel's text properties reach no further than the panel on React Native, where text does not
+inherit. MUI, Ant and Fluent read a tab strip's look from their own `tabs` table — `container` / `list` / `tab` /
+`selected` / `panel` — and html's parts for a name the table lacks. An invalid tab keeps its error colour over
+any look or `tabStyle` colour.
 
 A **disclosure** (a toggle and its content) takes a look too: `shell` is the container, `control` the toggle
 row — what legacy's accordion group styled with its `layoutClass` and `styleClass`, a card around it and the

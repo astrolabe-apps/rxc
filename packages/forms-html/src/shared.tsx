@@ -169,6 +169,8 @@ const LOOK_PARTS: readonly LookPartName[] = [
   "entry",
   "selected",
   "notSelected",
+  "list",
+  "panel",
 ];
 
 /**
@@ -383,6 +385,19 @@ export function mergeCss(...styles: (CSSProperties | undefined)[]): CSSPropertie
     out = next;
   }
   return out as CSSProperties | undefined;
+}
+
+/**
+ * An inactive tab panel's style, with `display: none` laid over it last: a
+ * panel style that makes it a flex container (or a look's) would otherwise
+ * beat the `hidden` attribute, or a library's own hiding class, and show it.
+ * A panel with no style keeps none.
+ */
+export function hideInactive(
+  style: CSSProperties | undefined,
+  active: boolean,
+): CSSProperties | undefined {
+  return style && !active ? { ...style, display: "none" } : style;
 }
 
 /** A style's box properties and its text properties, each as an inline style. */

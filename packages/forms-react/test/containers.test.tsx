@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { act, type ReactNode } from "react";
+import { act, StrictMode, type ReactNode } from "react";
 import { untrackedRead, type Control } from "@rx-controls/core";
 import { useControl } from "@rx-controls/react";
 import {
@@ -24,7 +24,7 @@ import {
   type ValidationScope,
 } from "../src/index";
 import { flush, setupDom } from "./harness";
-import { mounts, testRenderers } from "./testRenderers";
+import { mounts, tabsSeen, testRenderers } from "./testRenderers";
 
 const dom = setupDom();
 beforeEach(() => mounts.clear());
@@ -265,6 +265,157 @@ describe("Tabs: a hidden item", () => {
     // It stays handed over: showing the tab again does not jump back.
     set(hideB, false);
     expect($('[data-tab="one"]')!.hasAttribute("data-active")).toBe(true);
+  });
+});
+
+describe("Tabs: defaultTab and a bound tab", () => {
+  type Opts = { tab?: Control<string | undefined>; defaultTab?: string; hideB?: Control<boolean> };
+  function Strip({ tab, defaultTab, hideB, a, b }: Opts & { a: Control<string>; b: Control<string> }) {
+    return (
+      <Tabs
+        tab={tab}
+        defaultTab={defaultTab}
+        items={[
+          { key: "one", title: "One", children: <TextField field={a} id="a" required /> },
+          {
+            key: "two",
+            title: "Two",
+            hidden: hideB && ((rc) => rc.getValue(hideB)),
+            children: <TextField field={b} id="b" required />,
+          },
+          { key: "three", title: "Three", children: <p data-three /> },
+        ]}
+      />
+    );
+  }
+  const active = () => $("[data-tab][data-active]")?.getAttribute("data-tab");
+  function setup(opts: Opts = {}, strict = false) {
+    const a = dom.ctx.newControl("");
+    const b = dom.ctx.newControl("");
+    tabsSeen.length = 0;
+    const ui = <Strip {...opts} a={a} b={b} />;
+    if (strict)
+      dom.mount(
+        <StrictMode>
+          <FormProvider renderers={testRenderers}>
+            <Owner>{ui}</Owner>
+          </FormProvider>
+        </StrictMode>,
+      );
+    else mount(ui);
+    return { a, b };
+  }
+
+  it("opens on defaultTab in the very first render, and fills in the bound control after", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    setup({ tab, defaultTab: "two" });
+    expect([tabsSeen[0], active(), rc.getValue(tab)]).toEqual(["two", "two", "two"]);
+    expect(tabsSeen).not.toContain("one");
+  });
+
+  it("opens on defaultTab with no bound control", () => {
+    setup({ defaultTab: "three" });
+    expect([tabsSeen[0], active()]).toEqual(["three", "three"]);
+  });
+
+  it("lets a value already in the bound control win over defaultTab", () => {
+    const tab = dom.ctx.newControl<string | undefined>("three");
+    setup({ tab, defaultTab: "two" });
+    expect([tabsSeen[0], active(), rc.getValue(tab)]).toEqual(["three", "three", "three"]);
+  });
+
+  it("fills an unbound default in as the first shown tab, as before", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    setup({ tab });
+    expect([tabsSeen[0], rc.getValue(tab)]).toEqual(["one", "one"]);
+  });
+
+  it("follows a click in the bound control", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    setup({ tab });
+    click('[data-tab="three"]');
+    expect([active(), rc.getValue(tab)]).toEqual(["three", "three"]);
+  });
+
+  it("switches on an outside write, touching the tab left as a click does", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    const { a, b } = setup({ tab, defaultTab: "one" });
+    set(tab, "two");
+    expect(active()).toBe("two");
+    expect([rc.isTouched(a), rc.isTouched(b)]).toEqual([true, false]);
+    expect(marked('[data-tab="one"]')).toBe(true);
+  });
+
+  it("goes back to defaultTab when the bound control is set to undefined", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    setup({ tab, defaultTab: "two" });
+    set(tab, "three");
+    set(tab, undefined);
+    expect([active(), rc.getValue(tab)]).toEqual(["two", "two"]);
+  });
+
+  it("falls back to the first shown tab for an unknown key, from either prop, and writes it back", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    setup({ tab, defaultTab: "nope" });
+    expect([tabsSeen[0], rc.getValue(tab)]).toEqual(["one", "one"]);
+    set(tab, "missing");
+    expect([active(), rc.getValue(tab)]).toEqual(["one", "one"]);
+  });
+
+  it("falls back to the first shown tab for a hidden key, from either prop, and writes it back", () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    const hideB = dom.ctx.newControl(true);
+    setup({ tab, defaultTab: "two", hideB });
+    expect([tabsSeen[0], rc.getValue(tab)]).toEqual(["one", "one"]);
+    set(tab, "two");
+    expect([active(), rc.getValue(tab)]).toEqual(["one", "one"]);
+  });
+
+  it("moves the bound control to the tab a refused check reveals", async () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    const { a, b } = setup({ tab, defaultTab: "three" });
+    set(a, "filled");
+    b.meta.element = $("#b");
+    expect(await act(() => root.check())).toBe(false);
+    await flush();
+    expect([active(), rc.getValue(tab)]).toEqual(["two", "two"]);
+  });
+
+  it("touches nothing at mount, opening on defaultTab", async () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    const { a, b } = setup({ tab, defaultTab: "two" });
+    await flush();
+    expect([rc.isTouched(a), rc.isTouched(b), marked('[data-tab="one"]')]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("holds under StrictMode: the default first, written once, nothing touched", async () => {
+    const tab = dom.ctx.newControl<string | undefined>(undefined);
+    const { a, b } = setup({ tab, defaultTab: "two" }, true);
+    await flush();
+    expect([tabsSeen[0], active(), rc.getValue(tab)]).toEqual(["two", "two", "two"]);
+    expect(tabsSeen).not.toContain("one");
+    expect([rc.isTouched(a), rc.isTouched(b)]).toEqual([false, false]);
+    set(tab, "three");
+    expect([active(), rc.isTouched(b)]).toEqual(["three", true]);
+  });
+
+  it("hands over tabStyle and panelStyle resolved, a derived one following the data", () => {
+    const wide = dom.ctx.newControl(false);
+    mount(
+      <Tabs
+        tabStyle={(rc) => ({ paddingHorizontal: rc.getValue(wide) ? 40 : 20 })}
+        panelStyle={{ padding: 16 }}
+        items={[{ key: "one", title: "One", children: null }]}
+      />,
+    );
+    expect($("[data-tabs]")!.getAttribute("data-tab-style")).toBe('{"paddingHorizontal":20}');
+    expect($("[data-tabs]")!.getAttribute("data-panel-style")).toBe('{"padding":16}');
+    set(wide, true);
+    expect($("[data-tabs]")!.getAttribute("data-tab-style")).toBe('{"paddingHorizontal":40}');
   });
 });
 

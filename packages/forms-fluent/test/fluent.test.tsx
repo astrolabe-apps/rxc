@@ -26,7 +26,9 @@ import {
   fieldHelpId,
   FormLooksProvider,
   FieldDefaults,
+  type TabsProps,
 } from "@rx-controls/forms-react";
+import { HtmlThemeProvider } from "@rx-controls/forms-html";
 import { FluentLooksProvider, fluentRenderers } from "../src/index";
 
 // React 19 warns unless this is set for `act()`.
@@ -71,6 +73,92 @@ const form = (ui: ReactNode) => (
 const mount = (ui: ReactNode) => act(() => root.render(form(ui)));
 const set = <V,>(c: { value: V } | object, v: V) =>
   act(() => ctx.update((wc) => wc.setValue(c as never, v as never)));
+
+/** Two tabs, the first holding a required field `a` left empty. */
+const twoTabs = (extra: Partial<TabsProps> = {}) => (
+  <Tabs
+    {...extra}
+    items={[
+      { key: "one", title: "First", children: <TextField field={ctx.newControl("")} id="a" required /> },
+      { key: "two", title: "Second", children: <p>Two</p> },
+    ]}
+  />
+);
+/** Fluent's tabs, their words (the `content` slot), the panels and the list. */
+const tabsDrawn = () => {
+  const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')];
+  return {
+    tabs,
+    words: tabs.map((t) => t.querySelector<HTMLElement>(".fui-Tab__content")!),
+    panels: tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")!)!),
+    list: container.querySelector<HTMLElement>('[role="tablist"]')!,
+  };
+};
+/** A colour as the DOM normalises it. */
+const colour = (c: string) => {
+  const e = document.createElement("i");
+  e.style.color = c;
+  return e.style.color;
+};
+
+describe("Fluent: tabs", () => {
+  it("draws a tabs look from Fluent's looks on the container, list, each tab by state, its words and the panels", () => {
+    const looks = {
+      tabs: {
+        boxed: {
+          container: { opacity: 0.31 },
+          list: { opacity: 0.32 },
+          tab: { opacity: 0.33, color: "#010203" },
+          selected: { opacity: 0.34 },
+          panel: { opacity: 0.35 },
+        },
+      },
+    };
+    mount(<FluentLooksProvider looks={looks}>{twoTabs({ look: "boxed" })}</FluentLooksProvider>);
+    const { tabs, words, panels, list } = tabsDrawn();
+    expect(container.querySelector<HTMLElement>('[data-look="boxed"]')!.style.opacity).toBe("0.31");
+    expect(list.style.opacity).toBe("0.32");
+    expect(tabs.map((t) => t.style.opacity)).toEqual(["0.34", "0.33"]);
+    // Fluent colours the words on the content slot, so the colour goes there.
+    expect(words.map((w) => w.style.color)).toEqual([colour("#010203"), colour("#010203")]);
+    expect(panels.map((p) => p.style.opacity)).toEqual(["0.35", "0.35"]);
+  });
+
+  it("draws an html look's tab parts for a name Fluent's looks lack, selected against notSelected", () => {
+    const theme = {
+      looks: {
+        strip: {
+          control: "h-c",
+          list: "h-l",
+          entry: "h-e",
+          selected: "h-s",
+          notSelected: "h-n",
+          text: "h-t",
+          panel: "h-p",
+        },
+      },
+    };
+    mount(<HtmlThemeProvider theme={theme}>{twoTabs({ look: "strip" })}</HtmlThemeProvider>);
+    const { tabs, words, panels, list } = tabsDrawn();
+    expect(container.querySelector(".h-c")).not.toBeNull();
+    expect(list.classList.contains("h-l")).toBe(true);
+    expect(tabs.map((t) => ["h-e", "h-s", "h-n"].filter((c) => t.classList.contains(c)))).toEqual([
+      ["h-e", "h-s"],
+      ["h-e", "h-n"],
+    ]);
+    expect(words.every((w) => w.classList.contains("h-t"))).toBe(true);
+    expect(panels.every((p) => p.classList.contains("h-p"))).toBe(true);
+  });
+
+  it("keeps an invalid tab in the danger colour, on its words, when tabStyle sets a colour", () => {
+    mount(twoTabs({ tabStyle: { color: "#123456" } }));
+    act(() => tabsDrawn().tabs[1]!.click());
+    const { tabs, words } = tabsDrawn();
+    expect(tabs[0]!.hasAttribute("data-invalid")).toBe(true);
+    expect(words[0]!.style.color).toBe("var(--colorStatusDangerForeground1)");
+    expect(words[1]!.style.color).toBe(colour("#123456"));
+  });
+});
 
 describe("Fluent", () => {
   for (const orientation of ["horizontal", "vertical"] as const)

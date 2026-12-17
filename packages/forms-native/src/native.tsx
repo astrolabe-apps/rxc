@@ -1689,42 +1689,79 @@ function NativeAction(p: ActionRenderProps) {
 
 // ── Containers ────────────────────────────────────────────────────────
 
-/** Every panel, always, the inactive ones hidden — an unmounted one validates nothing. */
+/**
+ * Every panel, always, the inactive ones hidden — an unmounted one validates
+ * nothing. A tab's style is split: its box on the `Pressable`, its text on the
+ * `Text` (React Native text inherits nothing). A panel's text properties have
+ * nowhere to go — the panel holds arbitrary content, each with its own words.
+ */
 function NativeTabs(p: TabsRenderProps) {
   const t = useNativeTheme().tabs;
   const base = useId();
   const tabId = (key: string) => `${base}-tab-${key}`;
   const panelId = (key: string) => `${base}-panel-${key}`;
+  const lookPart = useLook("tabs", p.look);
+  const st = NO_LOOK_STATE;
+  const control = lookPart("control", st);
+  const own = lookPart.own(p.style);
+  const list = lookPart("list", st);
+  const entry = lookPart("entry", st);
+  const selected = lookPart("selected", st);
+  const notSelected = lookPart("notSelected", st);
+  const words = lookPart("text", st, undefined, true);
+  const tabOwn = lookPart.own(p.tabStyle);
+  const panel = lookPart("panel", st, p.panelStyle);
   return (
-    <View {...sp(t.style, p.hidden && { display: "none" })}>
-      <View role="tablist" {...sp(t.list)}>
+    <View
+      {...sp(unless(control.replace, t.style), control.box, own.box, p.hidden && { display: "none" })}
+    >
+      <View role="tablist" {...sp(unless(list.replace, t.list), list.box)}>
         {p.items
           .filter((i) => !i.hidden)
-          .map((i) => (
-            <Pressable
-              key={i.key}
-              id={tabId(i.key)}
-              role="tab"
-              aria-selected={i.active}
-              onPress={() => p.setActive(i.key)}
-              {...sp(t.tab, i.active ? t.active : t.inactive)}
-              {...webOnly({ "aria-controls": panelId(i.key) })}
-            >
-              <Text {...sp(t.tabText, i.active && t.activeText)}>{i.title}</Text>
-              {i.invalid && (
-                <Text aria-hidden {...sp(t.invalidMarker)}>
-                  {"●"}
+          .map((i) => {
+            const state = i.active ? selected : notSelected;
+            return (
+              <Pressable
+                key={i.key}
+                id={tabId(i.key)}
+                role="tab"
+                aria-selected={i.active}
+                onPress={() => p.setActive(i.key)}
+                {...sp(
+                  unless(entry.replace || state.replace, [t.tab, i.active ? t.active : t.inactive]),
+                  entry.box,
+                  state.box,
+                  tabOwn.box,
+                )}
+                {...webOnly({ "aria-controls": panelId(i.key) })}
+              >
+                <Text
+                  {...sp(
+                    unless(words.replace, [t.tabText, i.active && t.activeText]),
+                    entry.text,
+                    state.text,
+                    words.text,
+                    tabOwn.text,
+                  )}
+                >
+                  {i.title}
                 </Text>
-              )}
-            </Pressable>
-          ))}
+                {i.invalid && (
+                  <Text aria-hidden {...sp(t.invalidMarker)}>
+                    {"●"}
+                  </Text>
+                )}
+              </Pressable>
+            );
+          })}
       </View>
       {p.items.map((i) => (
         <View
           key={i.key}
           id={panelId(i.key)}
           role="tabpanel"
-          {...sp(t.panel, !i.active && { display: "none" })}
+          // Hidden last, so no panel style shows an inactive panel.
+          {...sp(unless(panel.replace, t.panel), panel.box, !i.active && { display: "none" })}
           {...webOnly({ "aria-labelledby": i.hidden ? undefined : tabId(i.key) })}
         >
           {i.content}

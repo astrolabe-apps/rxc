@@ -101,6 +101,7 @@ import {
   dateModeOf,
   toBrowserDateValue,
   fromBrowserDateValue,
+  splitPortableStyle,
 } from "@rx-controls/forms-react";
 import {
   ContentsRegion,
@@ -130,10 +131,17 @@ import {
   FeedList,
   drawDateInput,
   useHtmlLookFallback,
+  hideInactive,
   type LookPartName,
 } from "@rx-controls/forms-html/shared";
 import { useHtmlTheme } from "@rx-controls/forms-html";
-import { atState, useFluentLooks, type FluentFieldLook, type FluentStyle } from "./looks.js";
+import {
+  atState,
+  useFluentLooks,
+  type FluentFieldLook,
+  type FluentStyle,
+  type FluentTabsLook,
+} from "./looks.js";
 
 // ── Root: inherit the host's theme ────────────────────────────────────
 //
@@ -990,35 +998,97 @@ function FluentRadio(p: RadioRenderProps): Rendered {
  * mounted without being told, and a hidden tab is simply left off the strip.
  * Fluent wires no `aria-controls`, so the tab ↔ panel ids are drawn here.
  */
+/** A tab strip's look from Fluent's looks: each element's style. */
+function useTabsStyle(look: LookRef | undefined): { [K in keyof FluentTabsLook]?: CSSProperties } {
+  const tabs = useFluentLooks().tabs;
+  const found = useLookLayers("tabs", look, tabs);
+  const width = useLookWidth(found.some((l) => Object.values(l).some(isFn)));
+  const state: LookState = { ...NO_LOOK_STATE, width };
+  const part = (k: keyof FluentTabsLook): CSSProperties | undefined => {
+    const layers = found.map((l) => atState(l[k], state)).filter(Boolean);
+    return layers.length ? Object.assign({}, ...layers) : undefined;
+  };
+  return {
+    container: part("container"),
+    list: part("list"),
+    tab: part("tab"),
+    selected: part("selected"),
+    panel: part("panel"),
+  };
+}
+
+/** A style as `undefined` when it sets nothing. */
+const someStyle = (s: object | undefined) =>
+  s && Object.keys(s).length ? (s as CSSProperties) : undefined;
+
 function FluentTabs(p: TabsRenderProps) {
   const css = useCss();
   const id = useId();
   const tabId = (key: string) => `${id}-tab-${key}`;
   const panelId = (key: string) => `${id}-panel-${key}`;
+  const tabs = useFluentLooks().tabs;
+  const own = useTabsStyle(p.look);
+  // The names Fluent's looks lack, from the html looks in scope, under Fluent's own.
+  const html = useHtmlLookFallback("tabs", p.look, (n) => tabs?.[n] !== undefined);
+  const tabCss = css(p.tabStyle);
+  const panelCss = css(p.panelStyle);
+  const listStyle = mergeCss(html.style("list"), own.list);
+  const panelExtra = mergeCss(html.style("panel"), own.panel, panelCss);
+  const panelBase = { paddingTop: tokens.spacingVerticalM };
+  const panelStyle = (active: boolean) =>
+    panelExtra ? hideInactive(mergeCss(panelBase, panelExtra), active) : panelBase;
   return (
-    <div style={css(p.style)} hidden={p.hidden || undefined}>
+    <div
+      className={html.className("control")}
+      style={mergeCss(html.style("control"), own.container, css(p.style))}
+      data-look={lookAttr(p.look)}
+      hidden={p.hidden || undefined}
+    >
       <TabList
         selectedValue={p.activeKey}
         onTabSelect={(_, d) => p.setActive(String(d.value))}
+        className={html.className("list")}
+        style={listStyle}
       >
         {p.items
           .filter((i) => !i.hidden)
-          .map((i) => (
-            <Tab
-              key={i.key}
-              value={i.key}
-              id={tabId(i.key)}
-              aria-controls={panelId(i.key)}
-              data-invalid={i.invalid ? "" : undefined}
-              style={
-                i.invalid
-                  ? { color: tokens.colorStatusDangerForeground1 }
-                  : undefined
-              }
-            >
-              {i.title}
-            </Tab>
-          ))}
+          .map((i) => {
+            const state = i.active ? "selected" : "notSelected";
+            // Fluent colours a tab's words on its content, not the button:
+            // text properties go there, box properties on the button.
+            const { box, text } = splitPortableStyle(
+              mergeCss(
+                html.style(["entry", state, "text"]),
+                own.tab,
+                i.active ? own.selected : undefined,
+                tabCss,
+              ) as PortableStyle,
+            );
+            const danger = i.invalid ? { color: tokens.colorStatusDangerForeground1 } : {};
+            const words = someStyle(text);
+            const textClass = html.className("text");
+            return (
+              <Tab
+                key={i.key}
+                value={i.key}
+                id={tabId(i.key)}
+                aria-controls={panelId(i.key)}
+                data-invalid={i.invalid ? "" : undefined}
+                className={html.className(["entry", state])}
+                // The error colour last: an invalid tab is marked only by it.
+                style={
+                  someStyle(box) || i.invalid ? { ...someStyle(box), ...danger } : undefined
+                }
+                content={
+                  words || textClass || i.invalid
+                    ? { style: { ...words, ...danger }, className: textClass }
+                    : undefined
+                }
+              >
+                {i.title}
+              </Tab>
+            );
+          })}
       </TabList>
       {/* Every panel, always — an unmounted one validates nothing. */}
       {p.items.map((i) => (
@@ -1029,7 +1099,9 @@ function FluentTabs(p: TabsRenderProps) {
           aria-labelledby={i.hidden ? undefined : tabId(i.key)}
           data-inactive={i.active ? undefined : ""}
           hidden={!i.active || undefined}
-          style={{ paddingTop: tokens.spacingVerticalM }}
+          className={html.className("panel")}
+          // Hidden last: an inline `display` would beat the `hidden` attribute.
+          style={panelStyle(i.active)}
         >
           {i.content}
         </div>

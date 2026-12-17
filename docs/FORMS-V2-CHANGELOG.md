@@ -15,12 +15,31 @@ through each release's list from yours upward. A release with nothing there need
 
 ### Added
 
+- `Tabs` (forms-react): `defaultTab`, the key of the tab open at first, and `tab`, a
+  `Control<string | undefined>` where the active tab's key lives — read it for the current tab,
+  write it to switch. A value already in `tab` wins over `defaultTab`; left `undefined`, the boundary
+  fills it in after mount, and the default is active from the first render. Switching by a write
+  touches the tab left, as a click does; opening touches nothing. `TabsRenderProps` is unchanged
+  here: the boundary still hands over `activeKey` and `setActive`.
+- `Tabs` styling: `tabStyle` (every tab button) and `panelStyle` (every panel), handed to the
+  implementation resolved as `TabsRenderProps.tabStyle` / `panelStyle`. Two new look parts, `list` (the
+  row of tabs) and `panel`, on `HtmlLook` and `NativeLook`; a tab strip's look also reaches `entry` /
+  `selected` / `notSelected` (each tab, by whether it is active) and `text` (its words). MUI, Ant and
+  Fluent gain a `tabs` looks table (`MuiTabsLook`, `AntTabsLook`, `FluentTabsLook`: `container`,
+  `list`, `tab`, `selected`, `panel`), with html's looks for a name it lacks. An inactive panel stays
+  hidden whatever its style says, a hidden tab stays off the strip, and an invalid tab keeps its
+  error colour. `hideInactive` in `@rx-controls/forms-html/shared` is the panel rule for a library
+  implementation.
 - `Length` is exported from `@rx-controls/forms-react`: the length a `PortableStyle` takes (a
   number in logical units, or a `"N%"` string). Every `PortableStyle` property is documented in
   the API reference, as are the parts of `HtmlLook`, `NativeLook` and `LegacyClassSlots`.
 
 ### Fixed
 
+- A tab strip's `look` and `style` now reach its container under every implementation: MUI and native
+  ignored both, Ant and Fluent ignored `look`.
+- Fluent: an invalid tab's words are drawn in the danger colour. The colour was set on the `Tab`
+  button, and Fluent colours the words on its content, so it never showed.
 - `hideLabel` on `Elements` (and any collection): the boundary now hands it to the implementation,
   and html, MUI, Ant, Fluent and native pass it to the shell, so the legend names the group without
   being drawn. It was accepted and dropped, the label drawn regardless.

@@ -37,7 +37,9 @@ export type NativeLookPart =
  *   native, which takes both).
  * - `icon` — around an action's icon.
  * - `entry` / `selected` / `notSelected` — a radio's option wrapper: always,
- *   and by whether it is the chosen one.
+ *   and by whether it is the chosen one; a tab strip's tab buttons, likewise.
+ * - `list` — a tab strip's row of tabs.
+ * - `panel` — a tab strip's content panels.
  *
  * @group Theming
  */
@@ -54,12 +56,19 @@ export interface NativeLook {
   labelText?: NativeLookPart;
   /** Around an action's icon. */
   icon?: NativeLookPart;
-  /** A radio's option wrapper, on every option. */
+  /** A radio's option wrapper, on every option; a tab strip's tab button, on every tab. */
   entry?: NativeLookPart;
-  /** A radio's option wrapper while it is the chosen one. */
+  /** A radio's option wrapper while it is the chosen one; the active tab's button. */
   selected?: NativeLookPart;
-  /** A radio's option wrapper while it is not. */
+  /** A radio's option wrapper while it is not; every other tab's button. */
   notSelected?: NativeLookPart;
+  /** A tab strip's row of tabs. */
+  list?: NativeLookPart;
+  /**
+   * A tab strip's content panel, on every panel. Its text properties stop at
+   * the panel's own view: React Native text does not inherit from a view.
+   */
+  panel?: NativeLookPart;
 }
 
 /** The parts a {@link NativeLook} can name. */

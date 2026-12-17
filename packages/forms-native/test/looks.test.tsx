@@ -14,8 +14,10 @@ import {
   NO_LOOK_STATE,
   RadioField,
   SelectField,
+  Tabs,
   TextDisplay,
   TextField,
+  type TabsProps,
 } from "@rx-controls/forms-react";
 import {
   NativeThemeProvider,
@@ -314,6 +316,75 @@ describe("looks (native)", () => {
     expect(logged.filter((l) => l.includes('"$missing"'))).toHaveLength(1);
     logged.length = 0;
   });
+
+  /** Two tabs, the first holding a required field `a` left empty. */
+  const twoTabs = (extra: Partial<TabsProps> = {}) => (
+    <Tabs
+      {...extra}
+      items={[
+        { key: "one", title: "First", children: <TextField field={ctx.newControl("")} id="a" required /> },
+        { key: "two", title: "Second", children: <TextDisplay text="Two" /> },
+      ]}
+    />
+  );
+  const tabsDrawn = () => {
+    const tabs = [...el.querySelectorAll<HTMLElement>('[role="tab"]')];
+    return {
+      tabs,
+      words: tabs.map((t) => words(t.textContent!.replace("●", ""))),
+      panels: [...el.querySelectorAll<HTMLElement>('[role="tabpanel"]')],
+      list: el.querySelector<HTMLElement>('[role="tablist"]')!,
+    };
+  };
+
+  it("styles a tab strip's parts: container, list, each tab by state, its words and the panels", () => {
+    mount(
+      twoTabs({ look: "strip", style: { marginTop: 3 }, tabStyle: { paddingLeft: 9 }, panelStyle: { padding: 11 } }),
+      {
+        ...theme,
+        looks: {
+          strip: {
+            control: { opacity: 0.31 },
+            list: { opacity: 0.32 },
+            entry: { opacity: 0.33 },
+            selected: { borderBottomWidth: 4 },
+            notSelected: { borderBottomWidth: 1 },
+            text: { color: "#010203" },
+            panel: { opacity: 0.35 },
+          },
+        },
+      },
+    );
+    const { tabs, words: ws, panels, list } = tabsDrawn();
+    const outer = list.parentElement!;
+    expect([style(outer).opacity, style(outer).marginTop]).toEqual(["0.31", "3px"]);
+    expect(style(list).opacity).toBe("0.32");
+    expect(tabs.map((t) => [style(t).opacity, style(t).borderBottomWidth, style(t).paddingLeft])).toEqual([
+      ["0.33", "4px", "9px"],
+      ["0.33", "1px", "9px"],
+    ]);
+    // Text does not inherit on React Native: the words carry the colour.
+    expect(ws.map((w) => style(w).color)).toEqual(["rgba(1, 2, 3, 1.00)", "rgba(1, 2, 3, 1.00)"]);
+    expect(panels.map((p) => [style(p).opacity, style(p).padding])).toEqual([
+      ["0.35", "11px"],
+      ["0.35", "11px"],
+    ]);
+    // The inactive panel stays hidden over its style.
+    expect(panels.map((p) => style(p).display)).toEqual(["", "none"]);
+    expect(logged).toEqual([]);
+  });
+
+  it("routes tabStyle's text properties to the tab's words, and keeps an invalid tab's marker", () => {
+    mount(twoTabs({ tabStyle: { color: "#123456", fontSize: 19 } }));
+    act(() => tabsDrawn().tabs[1]!.click());
+    const { tabs, words: ws } = tabsDrawn();
+    expect([style(ws[1]!).color, style(ws[1]!).fontSize]).toEqual(["rgba(18, 52, 86, 1.00)", "19px"]);
+    expect(style(tabs[1]!).color).toBe("");
+    expect(tabs[0]!.textContent).toContain("●");
+    expect(tabs[1]!.textContent).not.toContain("●");
+    expect(logged).toEqual([]);
+  });
+
 });
 
 describe("resolvePart", () => {

@@ -485,6 +485,88 @@ describe("hiding with no CSS at all", () => {
   });
 });
 
+describe("Tabs", () => {
+  const strip = (extra: Record<string, unknown> = {}) => (
+    <Tabs
+      {...extra}
+      items={[
+        { key: "a", title: "A", children: <TextField field={dom.ctx.newControl("")} id="a" required /> },
+        { key: "b", title: "B", children: <p data-b /> },
+      ]}
+    />
+  );
+  const drawn = () => {
+    const tabs = $$('[role="tab"]') as HTMLElement[];
+    return {
+      tabs,
+      panels: $$('[role="tabpanel"]') as HTMLElement[],
+      list: $('[role="tablist"]')!,
+    };
+  };
+
+  it("puts a look's parts on the container, list, each tab by state and the panels", () => {
+    mount(strip({ look: "strip" }), {
+      theme: {
+        looks: {
+          strip: {
+            control: "h-c",
+            list: "h-l",
+            entry: "h-e",
+            selected: "h-s",
+            notSelected: "h-n",
+            text: "h-t",
+            panel: "h-p",
+          },
+        },
+      },
+    });
+    const { tabs, panels, list } = drawn();
+    expect($('[data-look="strip"]')!.classList.contains("h-c")).toBe(true);
+    expect(list.classList.contains("h-l")).toBe(true);
+    expect(tabs.map((t) => ["h-e", "h-s", "h-n", "h-t"].filter((c) => t.classList.contains(c)))).toEqual([
+      ["h-e", "h-s", "h-t"],
+      ["h-e", "h-n", "h-t"],
+    ]);
+    expect(panels.every((p) => p.classList.contains("h-p"))).toBe(true);
+    // Unstyled, an inactive panel is hidden by the attribute alone.
+    expect(panels.map((p) => p.getAttribute("style"))).toEqual([null, null]);
+  });
+
+  it("lays tabStyle and panelStyle over the look's style parts, an inactive panel still hidden", () => {
+    mount(strip({ look: "strip", tabStyle: { opacity: 0.4 }, panelStyle: { flexDirection: "row", gap: 8 } }), {
+      theme: {
+        looks: {
+          strip: {
+            entry: { opacity: 0.2, paddingLeft: 3 },
+            selected: { paddingLeft: 5 },
+            panel: { padding: 6 },
+          },
+        },
+      },
+    });
+    const { tabs, panels } = drawn();
+    expect(tabs.map((t) => [t.style.opacity, t.style.paddingLeft])).toEqual([
+      ["0.4", "5px"],
+      ["0.4", "3px"],
+    ]);
+    expect(panels.map((p) => [p.style.padding, p.style.display, p.hidden])).toEqual([
+      ["6px", "flex", false],
+      ["6px", "none", true],
+    ]);
+  });
+
+  it("keeps an invalid tab's marker when tabStyle sets a colour", () => {
+    mount(strip({ tabStyle: { color: "#123456" } }));
+    act(() => drawn().tabs[1]!.click());
+    const [first, second] = drawn().tabs;
+    expect([first!.hasAttribute("data-invalid"), !!first!.querySelector('[title="has errors"]')]).toEqual([
+      true,
+      true,
+    ]);
+    expect(second!.querySelector('[title="has errors"]')).toBeNull();
+  });
+});
+
 describe("options", () => {
   it("renders a repeated option value without a key collision", () => {
     const c = dom.ctx.newControl<OptionValue>("a");

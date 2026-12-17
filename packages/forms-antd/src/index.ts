@@ -12,6 +12,7 @@ export {
   type AntdLooksProviderProps,
   type AntFieldLook,
   type AntGroupLook,
+  type AntTabsLook,
   type AntStyle,
   type AntTextLook,
 } from "./looks.js";

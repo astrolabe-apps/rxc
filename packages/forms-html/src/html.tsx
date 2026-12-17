@@ -84,6 +84,7 @@ import {
   useWebIcon,
   FeedList,
   drawDateInput,
+  hideInactive,
 } from "./shared.js";
 import { useHtmlTheme, type HtmlTheme } from "./theme.js";
 
@@ -777,40 +778,53 @@ function HtmlCheckList(p: CheckListRenderProps): Rendered {
 function HtmlTabs(p: TabsRenderProps) {
   const theme = useHtmlTheme();
   const t = theme.tabs;
+  const colors = theme.tokens.colors;
   const look = lookParts("tabs", p.look, theme.looks);
   const ls = useLookStyles(look);
   const id = useId();
   const tabId = (key: string) => `${id}-tab-${key}`;
   const panelId = (key: string) => `${id}-panel-${key}`;
+  const tabCss = portableCss(p.tabStyle, colors);
+  const panelCss = portableCss(p.panelStyle, colors);
   return (
     <div
       className={lookClass(t.className, look?.control)}
-      style={ls.style("control", portableCss(p.style, theme.tokens.colors))}
+      style={ls.style("control", portableCss(p.style, colors))}
       data-look={lookAttr(p.look)}
       data-hidden={p.hidden ? "" : undefined}
       hidden={p.hidden || undefined}
     >
-      <div className={t.list} role="tablist">
-        {p.items.filter((i) => !i.hidden).map((i) => (
-          <button
-            key={i.key}
-            type="button"
-            role="tab"
-            id={tabId(i.key)}
-            aria-controls={panelId(i.key)}
-            aria-selected={i.active}
-            className={join(t.tab, i.active ? t.active : t.inactive)}
-            data-invalid={i.invalid ? "" : undefined}
-            onClick={() => p.setActive(i.key)}
-          >
-            {i.title}
-            {i.invalid && (
-              <span className={t.invalidMarker} title="has errors">
-                {"\u25CF"}
-              </span>
-            )}
-          </button>
-        ))}
+      <div className={lookClass(t.list, look?.list)} style={ls.style("list")} role="tablist">
+        {p.items.filter((i) => !i.hidden).map((i) => {
+          const state = i.active ? "selected" : "notSelected";
+          return (
+            <button
+              key={i.key}
+              type="button"
+              role="tab"
+              id={tabId(i.key)}
+              aria-controls={panelId(i.key)}
+              aria-selected={i.active}
+              // The button is the tab's words too: `text` lands on it.
+              className={lookClass(
+                join(t.tab, i.active ? t.active : t.inactive),
+                look?.entry,
+                look?.[state],
+                look?.text,
+              )}
+              style={ls.style(["entry", state, "text"], tabCss)}
+              data-invalid={i.invalid ? "" : undefined}
+              onClick={() => p.setActive(i.key)}
+            >
+              {i.title}
+              {i.invalid && (
+                <span className={t.invalidMarker} title="has errors">
+                  {"\u25CF"}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
       {/* Every panel, always — an unmounted one validates nothing. */}
       {p.items.map((i) => (
@@ -819,7 +833,8 @@ function HtmlTabs(p: TabsRenderProps) {
           id={panelId(i.key)}
           role="tabpanel"
           aria-labelledby={i.hidden ? undefined : tabId(i.key)}
-          className={t.panel}
+          className={lookClass(t.panel, look?.panel)}
+          style={hideInactive(ls.style("panel", panelCss), i.active)}
           data-inactive={i.active ? undefined : ""}
           hidden={!i.active || undefined}
         >

@@ -128,10 +128,17 @@ import {
   FeedList,
   drawDateInput,
   useHtmlLookFallback,
+  hideInactive,
   type LookPartName,
 } from "@rx-controls/forms-html/shared";
 import { useHtmlTheme } from "@rx-controls/forms-html";
-import { useMuiLooks, type MuiFieldLook, type MuiFieldPart, type MuiStyle } from "./looks.js";
+import {
+  useMuiLooks,
+  type MuiFieldLook,
+  type MuiFieldPart,
+  type MuiStyle,
+  type MuiTabsLook,
+} from "./looks.js";
 
 /** A portable style as inline CSS, its colour tokens from the html theme. */
 function useCss(): (s: PortableStyle | undefined) => CSSProperties | undefined {
@@ -788,32 +795,90 @@ function MuiCheckbox(p: CheckboxRenderProps): Rendered {
   );
 }
 
+/** A tab strip's look from MUI's looks: each element's style, resolved against the MUI theme. */
+function useTabsStyle(look: LookRef | undefined): { [K in keyof MuiTabsLook]?: CSSProperties } {
+  const theme = useTheme();
+  const tabs = useMuiLooks().tabs;
+  const found = useLookLayers("tabs", look, tabs);
+  const width = useLookWidth(found.some((l) => Object.values(l).some(isFn)));
+  const state: LookState = { ...NO_LOOK_STATE, width };
+  const part = (k: keyof MuiTabsLook): CSSProperties | undefined => {
+    const layers = found
+      .map((l) => (typeof l[k] === "function" ? (l[k] as Function)(theme, state) : l[k]))
+      .filter(Boolean);
+    return layers.length ? Object.assign({}, ...layers) : undefined;
+  };
+  return {
+    container: part("container"),
+    list: part("list"),
+    tab: part("tab"),
+    selected: part("selected"),
+    panel: part("panel"),
+  };
+}
+
 function MuiTabs(p: TabsRenderProps) {
+  const css = useCss();
+  const theme = useTheme();
   const id = useId();
   const tabId = (key: string) => `${id}-tab-${key}`;
   const panelId = (key: string) => `${id}-panel-${key}`;
+  const tabs = useMuiLooks().tabs;
+  const own = useTabsStyle(p.look);
+  // The names MUI's looks lack, from the html looks in scope, under MUI's own.
+  const html = useHtmlLookFallback("tabs", p.look, (n) => tabs?.[n] !== undefined);
+  const tabCss = css(p.tabStyle);
   return (
-    <Box sx={p.hidden ? { display: "none" } : undefined}>
+    <Box
+      sx={p.hidden ? { display: "none" } : undefined}
+      className={html.className("control")}
+      style={mergeCss(html.style("control"), own.container, css(p.style))}
+      data-look={lookAttr(p.look)}
+    >
       <MuiTabList
         value={p.activeKey}
         onChange={(_, v) => p.setActive(v as string)}
         sx={{ borderBottom: 1, borderColor: "divider", mb: 2 }}
+        className={html.className("list")}
+        style={mergeCss(html.style("list"), own.list)}
       >
         {/* A hidden tab stays a child, styled away: changing the children
             makes MUI re-measure the strip. */}
-        {p.items.map((i) => (
-          <MuiTab
-            key={i.key}
-            value={i.key}
-            label={i.title}
-            id={tabId(i.key)}
-            aria-controls={panelId(i.key)}
-            sx={{
-              ...(i.invalid ? { color: "error.main" } : {}),
-              ...(i.hidden ? { display: "none" } : {}),
-            }}
-          />
-        ))}
+        {p.items.map((i) => {
+          const state = i.active ? "selected" : "notSelected";
+          const styled = mergeCss(
+            html.style(["entry", state, "text"]),
+            own.tab,
+            i.active ? own.selected : undefined,
+            tabCss,
+          );
+          return (
+            <MuiTab
+              key={i.key}
+              value={i.key}
+              label={i.title}
+              id={tabId(i.key)}
+              aria-controls={panelId(i.key)}
+              className={html.className(["entry", state, "text"])}
+              // Laid over the look and the author's style: an invalid tab
+              // is marked only by its colour, and a hidden one stays away.
+              style={
+                styled || i.invalid
+                  ? {
+                      ...styled,
+                      ...(i.invalid ? { color: theme.palette.error.main } : {}),
+                      ...(i.hidden ? { display: "none" } : {}),
+                    }
+                  : undefined
+              }
+              data-invalid={i.invalid ? "" : undefined}
+              sx={{
+                ...(i.invalid ? { color: "error.main" } : {}),
+                ...(i.hidden ? { display: "none" } : {}),
+              }}
+            />
+          );
+        })}
       </MuiTabList>
       {/* MUI leaves panel rendering to the caller, which is exactly what
           `silent` needs — every panel mounted, the inactive ones drawing
@@ -824,6 +889,8 @@ function MuiTabs(p: TabsRenderProps) {
           id={panelId(i.key)}
           role="tabpanel"
           aria-labelledby={i.hidden ? undefined : tabId(i.key)}
+          className={html.className("panel")}
+          style={hideInactive(mergeCss(html.style("panel"), own.panel, css(p.panelStyle)), i.active)}
           sx={{ display: i.active ? undefined : "none" }}
         >
           {i.content}

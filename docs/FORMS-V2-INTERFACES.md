@@ -514,7 +514,20 @@ interface RadioExtra extends SelectExtra {
 
 /** A container needing per-child metadata takes it structured, not as children. */
 interface TabsProps  { items: { key: string; title: ReactNode; hidden?: FormProp<boolean | undefined>;
-                                children: ReactNode }[]; … }
+                                children: ReactNode }[];
+                       defaultTab?: string;                       // the tab open at first, read once at mount
+                       tab?: Control<string | undefined>;         // where the active key lives, read and written
+                       look?: …; style?: …;                       // the container (LOOKS.md)
+                       tabStyle?: FormProp<PortableStyle | undefined>;    // every tab button
+                       panelStyle?: FormProp<PortableStyle | undefined>;  // every panel
+                       … }
+// The active tab, like a wizard's `page`, can live in a control the app owns: a value already there wins
+// over `defaultTab`; left `undefined`, the boundary writes the tab it opened after mount (never during
+// render — the right tab is already active in the first one), and set back to `undefined` it opens the
+// default again. An unknown or hidden key falls back to the first shown tab, written back. A click, an
+// outside write and a refused check revealing a field all go through that control, and every move but
+// the opening one touches the tab left. `tabStyle` / `panelStyle` reach the implementation resolved,
+// beside `style`.
 // Visibility is per-child metadata, so it lives on the item (built). A hidden tab leaves the strip
 // and a hidden wizard page the step sequence — Next and Back skip it — while its panel stays
 // mounted in the same parent with its presence narrowed to `hidden`: not validating, and cleared

@@ -1,4 +1,5 @@
 import {
+  cloneElement,
   createContext,
   useContext,
   useId,
@@ -6,6 +7,7 @@ import {
   useState,
   type CSSProperties,
   type FocusEvent,
+  type ReactElement,
   type ReactNode,
 } from "react";
 import {
@@ -77,6 +79,7 @@ import {
   dateModeOf,
   toBrowserDateValue,
   fromBrowserDateValue,
+  splitPortableStyle,
 } from "@rx-controls/forms-react";
 import {
   ContentsRegion,
@@ -107,10 +110,17 @@ import {
   FeedList,
   drawDateInput,
   useHtmlLookFallback,
+  hideInactive,
   type LookPartName,
 } from "@rx-controls/forms-html/shared";
 import { useHtmlTheme } from "@rx-controls/forms-html";
-import { atToken, useAntdLooks, type AntFieldLook, type AntStyle } from "./looks.js";
+import {
+  atToken,
+  useAntdLooks,
+  type AntFieldLook,
+  type AntStyle,
+  type AntTabsLook,
+} from "./looks.js";
 
 // ── Shell: Ant's `Form.Item`, used standalone ────────────────────────
 //
@@ -805,10 +815,60 @@ function AntCheckList(p: CheckListRenderProps): Rendered {
   );
 }
 
+/** A tab strip's look from Ant's looks: each element's style, resolved against the tokens. */
+function useTabsStyle(look: LookRef | undefined): { [K in keyof AntTabsLook]?: CSSProperties } {
+  const { token } = theme.useToken();
+  const tabs = useAntdLooks().tabs;
+  const found = useLookLayers("tabs", look, tabs);
+  const width = useLookWidth(found.some((l) => Object.values(l).some(isFn)));
+  const state: LookState = { ...NO_LOOK_STATE, width };
+  const part = (k: keyof AntTabsLook): CSSProperties | undefined => {
+    const layers = found.map((l) => atToken(l[k], token, state)).filter(Boolean);
+    return layers.length ? Object.assign({}, ...layers) : undefined;
+  };
+  return {
+    container: part("container"),
+    list: part("list"),
+    tab: part("tab"),
+    selected: part("selected"),
+    panel: part("panel"),
+  };
+}
+
+/** A style as `undefined` when it sets nothing. */
+const some = (s: object | undefined) =>
+  s && Object.keys(s).length ? (s as CSSProperties) : undefined;
+
 function AntTabs(p: TabsRenderProps) {
   const css = useCss();
   const { token } = theme.useToken();
   const id = useId();
+  const tabs = useAntdLooks().tabs;
+  const own = useTabsStyle(p.look);
+  // The names Ant's looks lack, from the html looks in scope, under Ant's own.
+  const html = useHtmlLookFallback("tabs", p.look, (n) => tabs?.[n] !== undefined);
+  const tabCss = css(p.tabStyle);
+  const panelCss = css(p.panelStyle);
+  // A tab's style, split: its box on Ant's tab node, its words on the label —
+  // Ant colours the button inside the node itself, so a colour on the node
+  // would never reach the active tab's words.
+  const tabParts = (active: boolean) => {
+    const state = active ? "selected" : "notSelected";
+    const merged = mergeCss(
+      html.style(["entry", state, "text"]),
+      own.tab,
+      active ? own.selected : undefined,
+      tabCss,
+    );
+    const { box, text } = splitPortableStyle(merged as PortableStyle);
+    return {
+      box: some(box),
+      text: some(text),
+      boxClass: html.className(["entry", state]),
+      textClass: html.className("text"),
+    };
+  };
+  const byKey = new Map(p.items.map((i) => [i.key, i]));
   // Ant's items carry label and panel together, so a hidden tab stays in the
   // list — dropping it would unmount its panel — and its button is collapsed
   // by a style scoped to this strip; the panel is inactive, so Ant hides that.
@@ -817,9 +877,12 @@ function AntTabs(p: TabsRenderProps) {
   const hiddenTabs = p.items
     .filter((i) => i.hidden)
     .map((i) => `[data-rxf-tabs="${id}"] .ant-tabs-tab[data-node-key=${JSON.stringify(i.key)}]`);
+  const listStyle = mergeCss(html.style("list"), own.list);
+  const listClass = html.className("list");
   return (
     <div
       data-rxf-tabs={id}
+      data-look={lookAttr(p.look)}
       style={p.hidden ? { display: "none" } : undefined}
     >
       {hiddenTabs.length > 0 && (
@@ -828,19 +891,56 @@ function AntTabs(p: TabsRenderProps) {
       <AntTabList
         activeKey={p.activeKey}
         onChange={p.setActive}
-        style={css(p.style)}
-        items={p.items.map((i) => ({
-          key: i.key,
-          label: (
-            <span style={i.invalid ? { color: token.colorError } : undefined}>
-              {i.title}
-            </span>
-          ),
-          children: i.content,
-          // Ant mounts a panel on first visit; `silent` needs all of them
-          // from the start, so the escape hatch is mandatory here.
-          forceRender: true,
-        }))}
+        className={html.className("control")}
+        style={mergeCss(html.style("control"), own.container, css(p.style))}
+        styles={listStyle ? { header: listStyle } : undefined}
+        classNames={listClass ? { header: listClass } : undefined}
+        // Ant's own hook for each tab's node (as its draggable-tabs example
+        // uses): the tab style on the real tab, per tab, so the active one can
+        // differ. A hidden tab is left alone, so the collapsing rule above —
+        // a stylesheet, which an inline style would beat — still holds it.
+        renderTabBar={(barProps, DefaultTabBar) => (
+          <DefaultTabBar {...barProps}>
+            {(tabNode: ReactElement) => {
+              const node = tabNode as ReactElement<{ style?: CSSProperties; className?: string }>;
+              const item = byKey.get(String(node.key));
+              if (!item || item.hidden) return node;
+              const { box, boxClass } = tabParts(item.active);
+              if (!box && !boxClass) return node;
+              return cloneElement(node, {
+                style: { ...node.props.style, ...box },
+                className: [node.props.className, boxClass].filter(Boolean).join(" "),
+              });
+            }}
+          </DefaultTabBar>
+        )}
+        items={p.items.map((i) => {
+          const { text, textClass } = tabParts(i.active);
+          // The error colour last: an invalid tab is marked only by it.
+          const labelStyle =
+            text || i.invalid
+              ? { ...text, ...(i.invalid ? { color: token.colorError } : {}) }
+              : undefined;
+          return {
+            key: i.key,
+            label: (
+              <span
+                style={labelStyle}
+                className={textClass}
+                data-invalid={i.invalid ? "" : undefined}
+              >
+                {i.title}
+              </span>
+            ),
+            children: i.content,
+            className: html.className("panel"),
+            // Hidden last: an inline `display` would beat Ant's hiding class.
+            style: hideInactive(mergeCss(html.style("panel"), own.panel, panelCss), i.active),
+            // Ant mounts a panel on first visit; `silent` needs all of them
+            // from the start, so the escape hatch is mandatory here.
+            forceRender: true,
+          };
+        })}
       />
     </div>
   );

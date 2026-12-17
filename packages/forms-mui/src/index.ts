@@ -10,6 +10,7 @@ export {
   type MuiFieldLook,
   type MuiFieldPart,
   type MuiGroupLook,
+  type MuiTabsLook,
   type MuiStyle,
   type MuiLooks,
   type MuiLooksProviderProps,

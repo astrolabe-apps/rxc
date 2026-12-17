@@ -577,7 +577,10 @@ export interface HtmlTheme {
  *   the web, so both land on it. A group's title.
  * - `icon` — around an action's icon and a field's start / end icons; on an icon
  *   display's own element. Where legacy put an `iconClass`.
- * - `entry` / `selected` / `notSelected` — a radio's option wrapper, and its two states.
+ * - `entry` / `selected` / `notSelected` — a radio's option wrapper, and its two
+ *   states; a tab strip's tab buttons, and whether each is the active one.
+ * - `list` — a tab strip's row of tabs.
+ * - `panel` — a tab strip's content panels, every one.
  *
  * A part is a class string, added to the slot's own; or `{ replace }`, which
  * stands in for the slot's own classes and for any part before it — legacy's
@@ -599,12 +602,16 @@ export interface HtmlLook {
   labelText?: HtmlLookPart;
   /** Around an action's icon and a field's start / end icons; an icon display's own element. */
   icon?: HtmlLookPart;
-  /** A radio's option wrapper, on every option. */
+  /** A radio's option wrapper, on every option; a tab strip's tab button, on every tab. */
   entry?: HtmlLookPart;
-  /** A radio's option wrapper while it is the chosen one. */
+  /** A radio's option wrapper while it is the chosen one; the active tab's button. */
   selected?: HtmlLookPart;
-  /** A radio's option wrapper while it is not. */
+  /** A radio's option wrapper while it is not; every other tab's button. */
   notSelected?: HtmlLookPart;
+  /** A tab strip's row of tabs. */
+  list?: HtmlLookPart;
+  /** A tab strip's content panel, on every panel. */
+  panel?: HtmlLookPart;
 }
 
 /**

@@ -30,6 +30,7 @@ import {
   RichText,
   SelectField,
   Tabs,
+  type TabsProps,
   TextDisplay,
   TextField,
   FormLooksProvider,
@@ -1072,6 +1073,74 @@ export function describeConformance(impl: Implementation): void {
       expect(byId("plain-two")).toBe(plain);
     });
 
+    /** Two tabs over fields `a` and `b`, with whatever the case adds. */
+    const twoTabs = (extra: Partial<TabsProps> = {}, hide?: Control<boolean>) => (
+      <Tabs
+        {...extra}
+        items={[
+          { key: "one", title: "First", children: <TextField field={ctx.newControl("")} id="a" /> },
+          {
+            key: "two",
+            title: "Second",
+            hidden: hide && ((rc) => rc.getValue(hide)),
+            children: <TextField field={ctx.newControl("")} id="b" />,
+          },
+        ]}
+      />
+    );
+    const tabNamed = (words: string) =>
+      [...document.querySelectorAll('[role="tab"]')].find((t) =>
+        t.textContent?.includes(words),
+      ) as HTMLElement | undefined;
+    const selectedTab = () =>
+      [...document.querySelectorAll('[role="tab"]')]
+        .find((t) => t.getAttribute("aria-selected") === "true")
+        ?.textContent?.trim();
+
+    it("opens on defaultTab and keeps a bound tab in step with clicks and writes", () => {
+      const tab = ctx.newControl<string | undefined>(undefined);
+      mount(twoTabs({ tab, defaultTab: "two" }));
+      expect([selectedTab(), rc.getValue(tab), onScreen(byId("b")), onScreen(byId("a"))]).toEqual([
+        "Second",
+        "two",
+        true,
+        false,
+      ]);
+      set(tab, "one");
+      expect([selectedTab(), onScreen(byId("a")), onScreen(byId("b"))]).toEqual(["First", true, false]);
+      click(tabNamed("Second")!);
+      expect([selectedTab(), rc.getValue(tab)]).toEqual(["Second", "two"]);
+    });
+
+    it("draws tabStyle on the tabs and not the panels, and panelStyle the reverse", () => {
+      mount(twoTabs({ tabStyle: { opacity: 0.61 }, panelStyle: { opacity: 0.62 } }));
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls") ?? "")!);
+      expect(tabs).toHaveLength(2);
+      for (const t of tabs)
+        expect([!!t.closest('[style*="0.61"]'), !!t.closest('[style*="0.62"]')]).toEqual([true, false]);
+      for (const p of panels)
+        expect([
+          !!p.closest('[style*="0.62"]'),
+          !!p.closest('[style*="0.61"]') || !!p.querySelector('[style*="0.61"]'),
+        ]).toEqual([true, false]);
+    });
+
+    it("keeps an inactive panel off screen whatever panelStyle says", () => {
+      mount(twoTabs({ panelStyle: { flexDirection: "row", gap: 8 } }));
+      expect([onScreen(byId("a")), onScreen(byId("b"))]).toEqual([true, false]);
+      click(tabNamed("Second")!);
+      expect([onScreen(byId("a")), onScreen(byId("b"))]).toEqual([false, true]);
+    });
+
+    it("keeps a hidden tab off the strip under tabStyle", () => {
+      const hide = ctx.newControl(true);
+      mount(twoTabs({ tabStyle: { flexDirection: "row", paddingHorizontal: 20, opacity: 0.61 } }, hide));
+      expect([onScreen(tabNamed("First")), onScreen(tabNamed("Second"))]).toEqual([true, false]);
+      set(hide, false);
+      expect(onScreen(tabNamed("Second"))).toBe(true);
+    });
+
     it("skips a hidden wizard page with Next and Back", async () => {
       const page = ctx.newControl<number | undefined>(0);
       mount(
@@ -1341,13 +1410,21 @@ export function describeConformance(impl: Implementation): void {
       expect([expanded(), document.activeElement?.id]).toEqual([true, "where"]);
     });
 
-    it("switches to the tab holding the first field in error before focusing it", async () => {
+    // Under a panel style too: one that makes a panel a flex container is
+    // drawn inline, and must neither show an inactive panel nor keep the
+    // revealed one hidden (Ant's pane motion, the hidden attribute).
+    for (const [named, panelStyle] of [
+      ["", undefined],
+      [", under a panel style", { flexDirection: "row", gap: 8 } as const],
+    ] as const)
+    it(`switches to the tab holding the first field in error before focusing it${named}`, async () => {
       const second = ctx.newControl("");
       function Submitting() {
         validation = useFormValidation();
         return (
           <Form validation={validation} onSubmit={() => {}}>
             <Tabs
+              panelStyle={panelStyle}
               items={[
                 { key: "one", title: "First", children: <TextField field={ctx.newControl("x")} id="t1" label="One" /> },
                 { key: "two", title: "Second", children: <TextField field={second} id="t2" label="Two" required /> },

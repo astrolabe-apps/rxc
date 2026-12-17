@@ -211,6 +211,36 @@ export interface TabsProps {
   /** CSS for the container, for the rare case a look does not cover; applied after the look. */
   style?: FormProp<PortableStyle | undefined>;
   /**
+   * CSS for every tab button, applied after the look's `entry` /
+   * `selected` / `notSelected` parts. It cannot tell the active tab from the
+   * others: a look's `selected` part does that. Its text properties go to the
+   * tab's words.
+   */
+  tabStyle?: FormProp<PortableStyle | undefined>;
+  /**
+   * CSS for every content panel, applied after the look's `panel` part. It
+   * never shows an inactive panel. On React Native its text properties reach
+   * no further than the panel's own view: text does not inherit there, so a
+   * field's words keep their own look.
+   */
+  panelStyle?: FormProp<PortableStyle | undefined>;
+  /**
+   * The key of the tab open at first. Read once, at mount; a value already in
+   * {@link TabsProps.tab} wins over it. Absent, unknown or hidden, the first
+   * shown tab opens.
+   */
+  defaultTab?: string;
+  /**
+   * Where the active tab's key lives: read it for the current tab, write it
+   * to switch — a switch made this way touches the tab left, as a click does.
+   * Left `undefined`, the boundary fills it in after mount with the tab it
+   * opened ({@link TabsProps.defaultTab}, else the first shown), and set back
+   * to `undefined` later it opens that default again. An unknown or hidden
+   * key is replaced by the first shown tab's. Absent, the active tab is
+   * component state.
+   */
+  tab?: Control<string | undefined>;
+  /**
    * The tab strip's name in the validation tree. Its tabs are its children,
    * keyed by item key.
    */
@@ -271,6 +301,17 @@ export interface TabsRenderProps {
   look?: LookRef;
   /** CSS for the container, applied after the look. */
   style?: PortableStyle;
+  /**
+   * CSS for every tab button, applied after the look's `entry` and
+   * `selected` / `notSelected` parts. Its text properties belong on the tab's
+   * words. It must not hide the marking of an invalid tab.
+   */
+  tabStyle?: PortableStyle;
+  /**
+   * CSS for every panel, applied after the look's `panel` part. An inactive
+   * panel stays hidden whatever this says: apply its hiding last.
+   */
+  panelStyle?: PortableStyle;
 }
 
 /**
@@ -296,13 +337,19 @@ export function tabsRenderer(source: TabsImplSource): ComponentType<TabsProps> {
 
     const hiddenAt = items.map((i) => itemHidden(rc, i));
     const shownItems = items.filter((_, i) => !hiddenAt[i]);
-    const active = useControl(items[0]?.key ?? "");
+    const internal = useControl<string | undefined>(undefined);
+    const active = props.tab ?? internal;
+    // Read once: a later change to the prop moves nothing.
+    const [defaultTab] = useState(props.defaultTab);
     const stored = rc.getValue(active);
+    const wanted = stored ?? defaultTab;
     // A hidden or unknown tab is never the active one: the first shown tab
     // stands in, in this very render, and the effect below makes it stick.
-    const activeKey = shownItems.some((i) => i.key === stored)
-      ? stored
-      : (shownItems[0]?.key ?? stored);
+    // So does the default, for a control left `undefined`.
+    const resolved = shownItems.some((i) => i.key === wanted)
+      ? wanted
+      : (shownItems[0]?.key ?? wanted);
+    const activeKey = resolved ?? "";
     const stacked = scope.designMode;
     // The strip's own scope, then one per tab under it, kept across renders
     // so what fields inside registered survives a tab switch.
@@ -327,8 +374,9 @@ export function tabsRenderer(source: TabsImplSource): ComponentType<TabsProps> {
     );
 
     useEffect(() => {
-      if (activeKey !== stored) update((wc) => wc.setValue(active, activeKey));
-    }, [activeKey, stored, active, update]);
+      if (resolved !== undefined && resolved !== stored)
+        update((wc) => wc.setValue(active, resolved));
+    }, [resolved, stored, active, update]);
     // A refused check focusing a field on another tab switches to it first.
     // A hidden tab cannot be shown, and in design mode every panel is.
     useReveals(
@@ -354,6 +402,8 @@ export function tabsRenderer(source: TabsImplSource): ComponentType<TabsProps> {
       hidden: scope.presence(rc) !== "rendered",
       look: getProp(rc, props.look),
       style: getProp(rc, props.style),
+      tabStyle: getProp(rc, props.tabStyle),
+      panelStyle: getProp(rc, props.panelStyle),
     };
     return rendered(<Impl {...renderProps} />);
   }

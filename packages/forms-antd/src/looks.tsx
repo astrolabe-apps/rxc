@@ -40,6 +40,27 @@ export interface AntGroupLook {
 }
 
 /**
+ * A tab strip's named look: a style for each of its elements, laid over Ant's
+ * own and under the boundary's `style` / `tabStyle` / `panelStyle`. A tab's
+ * text properties reach its words; an invalid tab keeps its error colour
+ * whatever a look's colour says.
+ *
+ * @group Theming
+ */
+export interface AntTabsLook {
+  /** The `Tabs` root, around the strip and its panels. */
+  container?: AntStyle;
+  /** The row of tabs (the tab bar). */
+  list?: AntStyle;
+  /** Every tab button, its words included. */
+  tab?: AntStyle;
+  /** The active tab's button, over `tab`. */
+  selected?: AntStyle;
+  /** Every content pane. An inactive one stays hidden. */
+  panel?: AntStyle;
+}
+
+/**
  * A field's named look: a style for each of its elements. `control` is the
  * element the widget draws as its control (the input's frame, the select,
  * the option group, the value); `text` its own words (the input's text, an
@@ -80,6 +101,8 @@ export interface AntdLooks {
   text?: Record<string, AntTextLook>;
   /** A group's looks. */
   group?: Record<string, AntGroupLook>;
+  /** A tab strip's looks. */
+  tabs?: Record<string, AntTabsLook>;
   /** A field's looks: a style per element. */
   field?: Record<string, AntFieldLook>;
   /**

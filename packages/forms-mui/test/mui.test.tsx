@@ -20,6 +20,8 @@ import {
   TextDisplay,
   TextField,
   Section,
+  Tabs,
+  type TabsProps,
 } from "@rx-controls/forms-react";
 import { HtmlThemeProvider } from "@rx-controls/forms-html";
 import { MuiLooksProvider, muiRenderers } from "../src/index";
@@ -72,6 +74,90 @@ const bothTheme = {
     framed: { shell: "h-framed-shell" },
   },
 };
+
+/** Two tabs, the first holding a required field `a` left empty. */
+const twoTabs = (extra: Partial<TabsProps> = {}) => (
+  <Tabs
+    {...extra}
+    items={[
+      { key: "one", title: "First", children: <TextField field={ctx.newControl("")} id="a" required /> },
+      { key: "two", title: "Second", children: <p>Two</p> },
+    ]}
+  />
+);
+const tabsDrawn = () => {
+  const tabs = [...container.querySelectorAll<HTMLElement>('[role="tab"]')];
+  return {
+    tabs,
+    panels: tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")!)!),
+    list: container.querySelector<HTMLElement>('[role="tablist"]')!,
+  };
+};
+/** A colour as the DOM normalises it. */
+const colour = (c: string) => {
+  const e = document.createElement("i");
+  e.style.color = c;
+  return e.style.color;
+};
+
+describe("MUI: tabs", () => {
+  it("draws a tabs look from MUI's looks on the container, list, each tab by state, and panels", () => {
+    const looks = {
+      tabs: {
+        boxed: {
+          container: { opacity: 0.31 },
+          list: { opacity: 0.32 },
+          tab: { opacity: 0.33, paddingLeft: 7 },
+          selected: { opacity: 0.34 },
+          panel: { opacity: 0.35 },
+        },
+      },
+    };
+    mount(<MuiLooksProvider looks={looks}>{twoTabs({ look: "boxed" })}</MuiLooksProvider>);
+    const { tabs, panels, list } = tabsDrawn();
+    expect(container.querySelector<HTMLElement>('[data-look="boxed"]')!.style.opacity).toBe("0.31");
+    expect(list.closest<HTMLElement>('[style*="0.32"]')).not.toBeNull();
+    expect(tabs.map((t) => [t.style.opacity, t.style.paddingLeft])).toEqual([
+      ["0.34", "7px"],
+      ["0.33", "7px"],
+    ]);
+    expect(panels.map((p) => p.style.opacity)).toEqual(["0.35", "0.35"]);
+  });
+
+  it("draws an html look's tab parts for a name MUI's looks lack, selected against notSelected", () => {
+    const theme = {
+      looks: {
+        strip: {
+          control: "h-c",
+          list: "h-l",
+          entry: "h-e",
+          selected: "h-s",
+          notSelected: "h-n",
+          text: "h-t",
+          panel: "h-p",
+        },
+      },
+    };
+    mount(<HtmlThemeProvider theme={theme}>{twoTabs({ look: "strip" })}</HtmlThemeProvider>);
+    const { tabs, panels, list } = tabsDrawn();
+    expect(container.querySelector(".h-c")).not.toBeNull();
+    expect(list.closest(".h-l")).not.toBeNull();
+    expect(tabs.map((t) => ["h-e", "h-s", "h-n", "h-t"].filter((c) => t.classList.contains(c)))).toEqual([
+      ["h-e", "h-s", "h-t"],
+      ["h-e", "h-n", "h-t"],
+    ]);
+    expect(panels.every((p) => p.classList.contains("h-p"))).toBe(true);
+  });
+
+  it("keeps an invalid tab in the error colour when tabStyle sets a colour", () => {
+    mount(twoTabs({ tabStyle: { color: "#123456" } }));
+    act(() => tabsDrawn().tabs[1]!.click());
+    const [first, second] = tabsDrawn().tabs;
+    expect(first!.hasAttribute("data-invalid")).toBe(true);
+    expect(first!.style.color).toBe(colour("#d32f2f"));
+    expect(second!.style.color).toBe(colour("#123456"));
+  });
+});
 
 describe("MUI", () => {
   it("cuts the outlined frame's notch from the field's label", () => {

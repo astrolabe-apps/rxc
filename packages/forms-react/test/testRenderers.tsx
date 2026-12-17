@@ -189,9 +189,18 @@ function Visibility(p: { visible: boolean; children: React.ReactNode }) {
 }
 
 /** Every panel rendered, inactive ones hidden — the contract's rule. */
+/** The active key of every render of a tab strip, in order: what a first render showed. */
+export const tabsSeen: string[] = [];
+
 function Tabs(p: TabsRenderProps) {
+  tabsSeen.push(p.activeKey);
   return (
-    <div data-tabs hidden={p.hidden || undefined}>
+    <div
+      data-tabs
+      hidden={p.hidden || undefined}
+      data-tab-style={p.tabStyle ? JSON.stringify(p.tabStyle) : undefined}
+      data-panel-style={p.panelStyle ? JSON.stringify(p.panelStyle) : undefined}
+    >
       {p.items.filter((i) => !i.hidden).map((i) => (
         <button
           key={"t" + i.key}

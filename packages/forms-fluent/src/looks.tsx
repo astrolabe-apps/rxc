@@ -45,6 +45,27 @@ export interface FluentGroupLook {
 }
 
 /**
+ * A tab strip's named look: a style for each of its elements, laid over
+ * Fluent's own and under the boundary's `style` / `tabStyle` / `panelStyle`.
+ * A tab's text properties reach its words (the `Tab`'s content); an invalid
+ * tab keeps its error colour whatever a look's colour says.
+ *
+ * @group Theming
+ */
+export interface FluentTabsLook {
+  /** The element around the strip and its panels. */
+  container?: FluentStyle;
+  /** The row of tabs (Fluent's `TabList`). */
+  list?: FluentStyle;
+  /** Every tab button (Fluent's `Tab`), its words included. */
+  tab?: FluentStyle;
+  /** The active tab's button, over `tab`. */
+  selected?: FluentStyle;
+  /** Every content panel. An inactive one stays hidden. */
+  panel?: FluentStyle;
+}
+
+/**
  * A field's named look: a style for each of its elements. `control` is the
  * element the widget draws as its control (the input's frame, the select, the
  * option group, the value); `text` its own words (the input's text, an
@@ -84,6 +105,8 @@ export interface FluentLooks {
   text?: Record<string, FluentTextLook>;
   /** A group's looks. */
   group?: Record<string, FluentGroupLook>;
+  /** A tab strip's looks. */
+  tabs?: Record<string, FluentTabsLook>;
   /** A field's looks: a style per element. */
   field?: Record<string, FluentFieldLook>;
   /**
