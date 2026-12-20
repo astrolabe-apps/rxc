@@ -1145,11 +1145,11 @@ proof does not depend on it); a device re-check of press and focus reaching a fu
 - **Next:** more scenarios in ServiceTas (journeys with data: linking MAST, a renewal, the inbox), and
   generated ones for breadth; the actions and custom displays a form needs; DateTime and Time pickers.
 - **Release notes** are [`FORMS-V2-CHANGELOG.md`](./FORMS-V2-CHANGELOG.md) from alpha.10 on; the lists below are where alpha.10's came from.
-- **Releasing:** the eight v2 packages are bumped to `0.1.0-alpha.21` (lock-step) for `rush publish-alpha`.
-  Its note is the changelog's `0.1.0-alpha.21`: a `Dialog` takes `closeAction`, `false` for a dialog whose
-  content brings its own way out, so no implementation draws a Close of its own; a dialog's title is a
-  heading that names it under every implementation. A custom dialog implementation reads `closeAction`
-  and draws `title` as a level-2 heading. Nothing in production depends on it.
+- **Releasing:** the eight v2 packages are bumped to `0.1.0-alpha.22` (lock-step) for `rush publish-alpha`.
+  Its note is the changelog's `0.1.0-alpha.22`: an `Action` takes `accessibleName`, the button's name for
+  assistive technology apart from its visible text, drawn as its accessible name by every implementation;
+  html's icon-only action is named by its text. A custom action implementation or override puts
+  `accessibleName` on its pressable element. Nothing in production depends on it.
 - **Undecided:** how ServiceTas's forms move from classes to looks (one conversion that keeps the
   designer, or on to JSX), and with it whether `look` goes in the C# schema and `forms-schema` and where the
   converter runs; group `layout`
