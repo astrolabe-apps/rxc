@@ -1808,6 +1808,48 @@ export function describeConformance(impl: Implementation): void {
       expect(nameFromContent(buttonNamed("Save")!)).toBe("Save");
     });
 
+    it("names an action by its accessibleName where given, else by its text, with the icon alone too", () => {
+      mount(
+        <>
+          <Action actionId="delete" text="Delete" accessibleName="Delete GML up to 26m" />
+          <Action actionId="delete" text="Delete" accessibleName="Delete GML over 26m" />
+          <Action actionId="save" text="Save" />
+          <Action actionId="print" text="Print" icon={<span aria-hidden>P</span>} iconPlacement="replace" />
+          <Action
+            actionId="clear"
+            text="Clear"
+            icon={<span aria-hidden>X</span>}
+            iconPlacement="replace"
+            accessibleName="Clear the search"
+          />
+          <Action actionId="open" look="group" accessibleName="Open my profile">
+            <TextDisplay text="My profile" />
+          </Action>
+        </>,
+      );
+      const pressables = [...container.querySelectorAll("button, [role='button']")].filter(
+        (e) => !e.parentElement?.closest("button, [role='button']"),
+      );
+      // What a screen reader announces for each, and what is on screen.
+      expect(pressables.map((e) => nameFromContent(e))).toEqual([
+        "Delete GML up to 26m",
+        "Delete GML over 26m",
+        "Save",
+        "Print",
+        "Clear the search",
+        "Open my profile",
+      ]);
+      // On screen, the text alone; with the icon alone, not even that.
+      const shown = pressables.map((e) => e.textContent ?? "");
+      expect([shown[0], shown[1], shown[2], shown[5]].map((t) => t.trim())).toEqual([
+        "Delete",
+        "Delete",
+        "Save",
+        "My profile",
+      ]);
+      expect([shown[3]!.includes("Print"), shown[4]!.includes("Clear")]).toEqual([false, false]);
+    });
+
     it("draws a group action as a pressable wrapper around its children, not as a button", () => {
       const clicked = vi.fn();
       mount(

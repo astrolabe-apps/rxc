@@ -1646,6 +1646,7 @@ function NativeAction(p: ActionRenderProps) {
       // A link in prose: words that press, nested in the sentence's `Text`.
       <Text
         role="link"
+        aria-label={p.accessibleName || undefined}
         aria-disabled={p.disabled || undefined}
         accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled }}
         onPress={p.disabled ? undefined : () => p.onClick()}
@@ -1663,7 +1664,7 @@ function NativeAction(p: ActionRenderProps) {
       role="button"
       disabled={p.disabled}
       accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled }}
-      aria-label={plainText(p.children ?? p.text) || undefined}
+      aria-label={p.accessibleName || plainText(p.children ?? p.text) || undefined}
       onPress={() => p.onClick()}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}

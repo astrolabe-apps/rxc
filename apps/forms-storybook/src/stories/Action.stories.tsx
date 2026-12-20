@@ -70,6 +70,23 @@ export const IconOnly: Story = {
   args: { withIcon: true, iconPlacement: "replace", text: "Save (accessible name)" },
 };
 
+/**
+ * One visible word on every row, each button named for its row:
+ * `accessibleName` is what assistive technology announces.
+ */
+export const AccessibleName: Story = {
+  render: () => (
+    <div className="flex flex-col gap-2">
+      {["GML up to 26m", "GML over 26m"].map((row) => (
+        <div key={row} className="flex flex-row items-center gap-2">
+          <span>{row}</span>
+          <Action actionId="delete" text="Delete" accessibleName={`Delete ${row}`} />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function Busy(): Rendered {
@@ -105,6 +122,7 @@ function Fancy(p: ActionRenderProps) {
       type="button"
       onClick={p.onClick}
       disabled={p.disabled}
+      aria-label={p.accessibleName}
       style={{ borderRadius: 999, padding: "4px 14px", border: "2px dashed" }}
     >
       ＋ {p.text}

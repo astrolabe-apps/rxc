@@ -967,6 +967,25 @@ describe("the action boundary", () => {
     expect($<HTMLInputElement>("input")!.disabled).toBe(false);
   });
 
+  it("hands over its accessibleName resolved, following the data, and none when absent", () => {
+    const row = dom.ctx.newControl("GML up to 26m");
+    mount(
+      <>
+        <Button actionId="delete" text="Delete" accessibleName={(rc) => `Delete ${rc.getValue(row)}`} />
+        <Button actionId="plain" text="Plain" />
+        <Button actionId="empty" text="Empty" accessibleName="" />
+      </>,
+    );
+    const btn = (id: string) => $<HTMLButtonElement>(`[data-action=${id}]`)!;
+    expect(btn("delete").getAttribute("aria-label")).toBe("Delete GML up to 26m");
+    expect(btn("delete").textContent).toBe("Delete");
+    set(row, "GML over 26m");
+    expect(btn("delete").getAttribute("aria-label")).toBe("Delete GML over 26m");
+    // Absent or empty, nothing is handed over: the text names the button.
+    expect(btn("plain").hasAttribute("aria-label")).toBe(false);
+    expect(btn("empty").hasAttribute("aria-label")).toBe(false);
+  });
+
   it("does nothing in design mode", () => {
     let clicked = false;
     mount(<Button actionId="go" onClick={() => void (clicked = true)} />, {
@@ -978,18 +997,22 @@ describe("the action boundary", () => {
 
   it("is replaced by an override for its id", async () => {
     const { ActionOverrideProvider } = await import("../src/index");
-    const Fancy = (p: ActionRenderProps) => <a data-fancy={p.actionId}>fancy</a>;
+    const Fancy = (p: ActionRenderProps) => (
+      <a data-fancy={p.actionId} aria-label={p.accessibleName}>
+        fancy
+      </a>
+    );
     dom.mount(
       <FormProvider renderers={testRenderers}>
         <ActionOverrideProvider value={{ add: Fancy }}>
           <Form>
-            <Button actionId="add" />
+            <Button actionId="add" accessibleName="Add a pet" />
             <Button actionId="remove" />
           </Form>
         </ActionOverrideProvider>
       </FormProvider>,
     );
-    expect($("[data-fancy=add]")).not.toBeNull();
+    expect($("[data-fancy=add]")!.getAttribute("aria-label")).toBe("Add a pet");
     expect($("[data-action=remove]")).not.toBeNull();
   });
 });

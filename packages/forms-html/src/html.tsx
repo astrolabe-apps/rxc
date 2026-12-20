@@ -55,6 +55,7 @@ import {
   dateModeOf,
   toBrowserDateValue,
   fromBrowserDateValue,
+  plainText,
 } from "@rx-controls/forms-react";
 import {
   ContentsRegion,
@@ -845,6 +846,17 @@ function HtmlTabs(p: TabsRenderProps) {
   );
 }
 
+/**
+ * A button's `aria-label`: its `accessibleName`, else its text when only the
+ * icon is drawn; otherwise none, and the content names it.
+ */
+function actionName(p: ActionRenderProps): string | undefined {
+  return (
+    p.accessibleName ||
+    (p.iconPlacement === "replace" ? plainText(p.text) || undefined : undefined)
+  );
+}
+
 function HtmlAction(p: ActionRenderProps) {
   const icon = useWebIcon();
   const { displayShell, action: t, looks, tokens } = useHtmlTheme();
@@ -876,6 +888,7 @@ function HtmlAction(p: ActionRenderProps) {
         data-look={lookAttr(p.look)}
         disabled={p.disabled}
         aria-busy={p.busy || undefined}
+        aria-label={actionName(p)}
         onClick={(e) => {
           if (p.submit) e.preventDefault();
           p.onClick();

@@ -11,6 +11,28 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### What you change
+
+- A custom action implementation or `ActionOverrides` entry (`ActionRenderProps`) receives
+  `accessibleName?: string`: put it on the pressable element as its accessible name (`aria-label`
+  on the web, `aria-label` / `accessibilityLabel` on React Native). Absent, the text names it.
+
+### Added
+
+- `Action` (forms-react): `accessibleName`, the button's name for assistive technology where the
+  visible text alone is ambiguous — "Delete GML up to 26m" on one of many rows that each show
+  "Delete". A `FormProp`, so it can follow the data. Every implementation draws it as the button's
+  accessible name (for the `group` look, the pressable wrapper's); with `iconPlacement: "replace"`
+  it is the name in place of the text.
+
+### Fixed
+
+- html's action with `iconPlacement: "replace"` had no accessible name: the text it no longer drew
+  is now its `aria-label`, as MUI, Ant and Fluent already did. Those three now take the text's words
+  (a `RichText` gives its words) rather than `String(text)`.
+
 ## 0.1.0-alpha.21
 
 ### What you change

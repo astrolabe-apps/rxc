@@ -98,6 +98,7 @@ import {
   dateModeOf,
   toBrowserDateValue,
   fromBrowserDateValue,
+  plainText,
 } from "@rx-controls/forms-react";
 import {
   ContentsRegion,
@@ -955,7 +956,10 @@ function MuiAction(p: ActionRenderProps) {
           if (p.submit) e.preventDefault();
           p.onClick();
         }}
-        aria-label={p.iconPlacement === "replace" ? String(p.text) : undefined}
+        aria-label={
+          p.accessibleName ||
+          (p.iconPlacement === "replace" ? plainText(p.text) || undefined : undefined)
+        }
       >
         {p.iconPlacement === "replace"
           ? webIcon(p.icon)

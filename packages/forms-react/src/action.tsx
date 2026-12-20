@@ -27,7 +27,8 @@ export type ActionLook = "primary" | "secondary" | "link" | "group" | LookName;
 
 /**
  * Where a button's icon goes relative to its text; `replace` draws the icon
- * alone and uses the text as the accessible name.
+ * alone and uses the text as the accessible name (or `accessibleName`, where
+ * given).
  *
  * @group Authoring
  */
@@ -55,6 +56,13 @@ export interface ActionProps {
   actionId: string;
   /** The label. */
   text?: FormProp<ReactNode>;
+  /**
+   * The button's name for assistive technology, where the visible text alone
+   * is ambiguous — "Delete GML up to 26m" on one of many rows that each show
+   * "Delete". Absent, the text is the name. With `iconPlacement: "replace"`
+   * it is the name in place of the text.
+   */
+  accessibleName?: FormProp<string | undefined>;
   /** An icon: a name the icon sets draw, or a node — see {@link IconSpec}. */
   icon?: FormProp<IconSpec>;
   /** Where the icon goes. Default `before`. */
@@ -109,6 +117,12 @@ export interface ActionRenderProps {
   actionId: string;
   /** The label. */
   text?: ReactNode;
+  /**
+   * The button's accessible name, when it differs from its text: the
+   * platform's label on the pressable element (html `aria-label`, React
+   * Native `accessibilityLabel`). Absent, the text names it.
+   */
+  accessibleName?: string;
   /** The icon: draw a name with {@link useDrawIcon}. */
   icon?: IconSpec;
   /** Where the icon goes. Absent means `before`. */
@@ -282,6 +296,7 @@ export function actionRenderer(
         <Impl
           actionId={props.actionId}
           text={getProp(rc, props.text)}
+          accessibleName={getProp(rc, props.accessibleName) || undefined}
           icon={getProp(rc, props.icon)}
           iconPlacement={getProp(rc, props.iconPlacement) ?? "before"}
           look={getProp(rc, props.look) ?? "secondary"}

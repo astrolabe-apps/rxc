@@ -156,6 +156,7 @@ function Action(p: ActionRenderProps) {
       data-look={p.look}
       data-submit={p.submit ? "" : undefined}
       disabled={p.disabled}
+      aria-label={p.accessibleName}
       onClick={p.onClick}
     >
       {p.children ?? p.text}

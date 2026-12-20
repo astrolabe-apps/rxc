@@ -640,6 +640,8 @@ describe("Action", () => {
     mount(<Action actionId="x" text="Hidden text" icon={<i data-icon />} iconPlacement="replace" />);
     expect($("button")!.textContent).toBe("");
     expect($("[data-icon]")).not.toBeNull();
+    // Named by its text, which it no longer draws.
+    expect($("button")!.getAttribute("aria-label")).toBe("Hidden text");
   });
 });
 

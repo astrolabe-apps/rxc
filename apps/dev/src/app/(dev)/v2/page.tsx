@@ -41,6 +41,7 @@ function FancyAdd(p: ActionRenderProps) {
       type="button"
       className="rounded-full border-2 border-dashed border-violet-500 px-3 py-1 text-violet-700"
       disabled={p.disabled}
+      aria-label={p.accessibleName}
       onClick={p.onClick}
     >
       {"✨"} {p.text}

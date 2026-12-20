@@ -102,6 +102,7 @@ import {
   toBrowserDateValue,
   fromBrowserDateValue,
   splitPortableStyle,
+  plainText,
 } from "@rx-controls/forms-react";
 import {
   ContentsRegion,
@@ -1163,7 +1164,10 @@ function FluentAction(p: ActionRenderProps) {
           if (p.submit) e.preventDefault();
           p.onClick();
         }}
-        aria-label={replace ? String(p.text) : undefined}
+        aria-label={
+          p.accessibleName ||
+          (p.iconPlacement === "replace" ? plainText(p.text) || undefined : undefined)
+        }
       >
         {replace
           ? null

@@ -538,6 +538,7 @@ interface TabsProps  { items: { key: string; title: ReactNode; hidden?: FormProp
 interface ActionProps {
   actionId: string;
   text?: FormProp<ReactNode>;
+  accessibleName?: FormProp<string | undefined>;  // the name read out, when the text alone is ambiguous
   icon?: FormProp<ReactNode>;
   iconPlacement?: FormProp<"before" | "after" | "replace">;
   onClick?: () => void | Promise<void>;
@@ -562,6 +563,15 @@ JSON* below — and the contract carries only what an author writes by hand: `ic
 and `disableType`, because "lock the whole form while this saves" is asked of a button
 regardless of where it came from. `"global"` is implemented by a lock counter `<Form>` holds
 on the scope, which the root reads as `disabled` for every boundary (built).
+
+**A name apart from the text (built).** A table with a "Delete" on every row needs each
+announced for its row ("Delete GML up to 26m") while still showing only "Delete".
+`accessibleName` is that name: html, MUI, Ant and Fluent put it on the button as `aria-label`
+(on the pressable wrapper for the `group` look, which is the same element), React Native as the
+`Pressable`'s `aria-label` — its accessibility label. Absent, the text names the button; with
+`iconPlacement: "replace"` the text, which is not drawn, is the `aria-label`, unless
+`accessibleName` is given. It is resolved like every `FormProp` and handed to overrides in
+`ActionRenderProps`, so a button another renderer draws can carry it too.
 
 **Different buttons for different ids (built).** Three situations hide behind that, and only
 the third needs dispatch. An **author** can see the call site, so `style` and ordinary props
