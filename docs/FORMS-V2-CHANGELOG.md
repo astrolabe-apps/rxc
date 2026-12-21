@@ -36,6 +36,9 @@ through each release's list from yours upward. A release with nothing there need
   claims nothing outside it.
 - MUI's disclosure no longer wraps its toggle in MUI's fixed `h3`: as in every other
   implementation, the toggle is a heading only when its title holds one.
+- React Native: a `TextDisplay` shrinks in a row (`flexShrink: 1` on its wrapper and its words), as
+  on the web and as an action's text already did, so a long title beside a tag wraps rather than
+  pushing the tag off the row. A look or `style` that says `flexShrink: 0` still wins.
 
 ## 0.1.0-alpha.22
 

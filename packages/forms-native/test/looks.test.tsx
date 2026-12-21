@@ -177,6 +177,19 @@ describe("looks (native)", () => {
     expect(style(text).fontSize).toBe("18px");
   });
 
+  it("lets a text display shrink in a row, wrapper and words, unless a look says otherwise", () => {
+    mount(
+      <>
+        <TextDisplay text="A long panel title" />
+        <TextDisplay text="fixed" shellStyle={{ flexShrink: 0 }} style={{ flexShrink: 0 }} />
+      </>,
+    );
+    const text = words("A long panel title");
+    expect([style(text).flexShrink, style(text.parentElement).flexShrink]).toEqual(["1", "1"]);
+    const fixed = words("fixed");
+    expect([style(fixed).flexShrink, style(fixed.parentElement).flexShrink]).toEqual(["0", "0"]);
+  });
+
   it("applies the author's style after the look, and shellStyle to the wrapper", () => {
     mount(
       <TextDisplay

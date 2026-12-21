@@ -1277,6 +1277,9 @@ function NativeText(p: TextDisplayRenderProps): Rendered {
       {...(heading ? { role: "heading", "aria-level": p.headingLevel } : {})}
       aria-label={p.accessibleName}
       {...sp(
+        // Text in a row wraps rather than pushing what is beside it off the
+        // row, as on the web and as an action's text does; a look can say 0.
+        SHRINK,
         unless(control.replace || words.replace, [
           heading
             ? [
@@ -1297,7 +1300,7 @@ function NativeText(p: TextDisplayRenderProps): Rendered {
   // Inline in prose: the text alone.
   if (p.inline && !p.announce) return rendered(text);
   return rendered(
-    <View {...live} {...sp(shell.box)}>
+    <View {...live} {...sp(SHRINK, shell.box)}>
       {text}
     </View>,
   );
