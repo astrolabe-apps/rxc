@@ -39,6 +39,9 @@ through each release's list from yours upward. A release with nothing there need
 - React Native: a `TextDisplay` shrinks in a row (`flexShrink: 1` on its wrapper and its words), as
   on the web and as an action's text already did, so a long title beside a tag wraps rather than
   pushing the tag off the row. A look or `style` that says `flexShrink: 0` still wins.
+- React Native: a dialog's content is spaced by a new theme slot, `dialog.content` (default
+  `{ gap: 16 }`, as a group's `body`), on its scroll's content. Its parts sat flush, the words
+  against the buttons under them. A theme that spaced them itself can set `dialog.content: {}`.
 
 ## 0.1.0-alpha.22
 

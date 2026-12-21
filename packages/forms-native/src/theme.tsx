@@ -407,6 +407,12 @@ export interface NativeTheme {
     title: TextStyle;
     /** The button row. */
     actions: ViewStyle;
+    /**
+     * Around the content, inside its scroll: what spaces its parts, as a
+     * group's `body` does. React Native has no margins between blocks to fall
+     * back on, so without a gap the words sit flush against the buttons.
+     */
+    content: ViewStyle;
     /** The row holding the heading and, with `closeIcon`, the close. */
     header: ViewStyle;
     /**
@@ -741,6 +747,7 @@ export const defaultNativeTheme: NativeTheme = {
     inline: { gap: 12, borderRadius: 6, borderWidth: 1, borderColor: gray[200], padding: 16 },
     title: { fontSize: 18, lineHeight: 28, fontWeight: "600", color: gray[900] },
     actions: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
+    content: { gap: 16 },
     header: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
     closeIcon: null,
     closeIconStyle: {},

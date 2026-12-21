@@ -286,6 +286,32 @@ describe("the native theme", () => {
     expect(closed).toHaveBeenCalled();
   });
 
+  it("spaces a dialog's content by dialog.content, as a group's body is", () => {
+    const open = ctx.newControl(true);
+    mount(
+      <Dialog open={open} onClose={() => {}} title="Leave?">
+        <TextDisplay text="You are leaving" />
+        <TextDisplay text="Stay here" />
+      </Dialog>,
+    );
+    const words = [...document.querySelectorAll("div")].filter((d) => d.textContent === "You are leaving").pop()!;
+    // Up from the words to the element holding both parts: the scroll's content.
+    let holder: HTMLElement | null = words;
+    while (holder && !holder.textContent!.includes("Stay here")) holder = holder.parentElement;
+    expect(holder!.style.gap).toBe("16px");
+    mount(
+      <Dialog open={open} onClose={() => {}} title="Leave?">
+        <TextDisplay text="You are leaving" />
+        <TextDisplay text="Stay here" />
+      </Dialog>,
+      { dialog: { content: { gap: 20 } } },
+    );
+    const again = [...document.querySelectorAll("div")].filter((d) => d.textContent === "You are leaving").pop()!;
+    holder = again;
+    while (holder && !holder.textContent!.includes("Stay here")) holder = holder.parentElement;
+    expect(holder!.style.gap).toBe("20px");
+  });
+
   it("styles the row of a label and its help with the look's label part, a replace dropping the row", () => {
     const field = (look?: string) => (
       <TextField field={ctx.newControl("")} id="f" label="Linked" helpText="Why" helpPlacement="labelEnd" look={look} />

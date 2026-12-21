@@ -1891,7 +1891,9 @@ function NativeDialog(p: DialogRenderProps) {
             </View>
           )}
           {/* The content scrolls within the surface, which a theme may bound (maxHeight). */}
-          <ScrollView {...sp(SHRINK)}>{p.content}</ScrollView>
+          <ScrollView {...sp(SHRINK)} contentContainerStyle={t.content}>
+            {p.content}
+          </ScrollView>
           {p.closeAction && t.closeIcon == null && (
             <View {...sp(t.actions)}>
               <Action
