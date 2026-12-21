@@ -1884,6 +1884,24 @@ export function describeConformance(impl: Implementation): void {
       expect([shown[3]!.includes("Print"), shown[4]!.includes("Clear")]).toEqual([false, false]);
     });
 
+    it("says whether what an action toggles is showing, following the data, and nothing when it toggles nothing", async () => {
+      const shown = ctx.newControl(false);
+      mount(
+        <>
+          <Action actionId="map" text="Show on map" expanded={(rc) => rc.getValue(shown)} />
+          <Action actionId="save" text="Save" />
+        </>,
+      );
+      const pressables = [...container.querySelectorAll("button, [role='button']")].filter(
+        (e) => !e.parentElement?.closest("button, [role='button']"),
+      );
+      const expanded = () => pressables.map((e) => e.getAttribute("aria-expanded"));
+      expect(expanded()).toEqual(["false", null]);
+      set(shown, true);
+      await flush(0);
+      expect(expanded()).toEqual(["true", null]);
+    });
+
     it("draws a group action as a pressable wrapper around its children, not as a button", () => {
       const clicked = vi.fn();
       mount(

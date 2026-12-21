@@ -889,6 +889,7 @@ function HtmlAction(p: ActionRenderProps) {
         disabled={p.disabled}
         aria-busy={p.busy || undefined}
         aria-label={actionName(p)}
+        aria-expanded={p.expanded}
         onClick={(e) => {
           if (p.submit) e.preventDefault();
           p.onClick();

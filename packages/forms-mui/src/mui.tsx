@@ -960,6 +960,7 @@ function MuiAction(p: ActionRenderProps) {
           p.accessibleName ||
           (p.iconPlacement === "replace" ? plainText(p.text) || undefined : undefined)
         }
+        aria-expanded={p.expanded}
       >
         {p.iconPlacement === "replace"
           ? webIcon(p.icon)

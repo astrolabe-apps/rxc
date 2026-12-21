@@ -1168,6 +1168,7 @@ function FluentAction(p: ActionRenderProps) {
           p.accessibleName ||
           (p.iconPlacement === "replace" ? plainText(p.text) || undefined : undefined)
         }
+        aria-expanded={p.expanded}
       >
         {replace
           ? null

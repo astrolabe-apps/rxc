@@ -539,6 +539,7 @@ interface ActionProps {
   actionId: string;
   text?: FormProp<ReactNode>;
   accessibleName?: FormProp<string | undefined>;  // the name read out, when the text alone is ambiguous
+  expanded?: FormProp<boolean | undefined>;        // what it shows or hides is showing
   icon?: FormProp<ReactNode>;
   iconPlacement?: FormProp<"before" | "after" | "replace">;
   onClick?: () => void | Promise<void>;
@@ -572,6 +573,12 @@ announced for its row ("Delete GML up to 26m") while still showing only "Delete"
 `iconPlacement: "replace"` the text, which is not drawn, is the `aria-label`, unless
 `accessibleName` is given. It is resolved like every `FormProp` and handed to overrides in
 `ActionRenderProps`, so a button another renderer draws can carry it too.
+
+**A button that shows or hides something (built).** "Show on map" reveals a map beside it, not
+inside it, so it is no `Disclosure`; read as a plain button, nothing says the map is now open.
+`expanded` is that state: html, MUI, Ant and Fluent put it on the button as `aria-expanded`, React
+Native as `aria-expanded` and `accessibilityState.expanded`. Absent, the button toggles nothing and
+no state is drawn. Resolved like every `FormProp` and handed to overrides in `ActionRenderProps`.
 
 **Different buttons for different ids (built).** Three situations hide behind that, and only
 the third needs dispatch. An **author** can see the call site, so `style` and ordinary props

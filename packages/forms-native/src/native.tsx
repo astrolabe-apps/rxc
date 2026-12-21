@@ -1649,7 +1649,8 @@ function NativeAction(p: ActionRenderProps) {
         role="link"
         aria-label={p.accessibleName || undefined}
         aria-disabled={p.disabled || undefined}
-        accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled }}
+        aria-expanded={p.expanded}
+        accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled, expanded: p.expanded }}
         onPress={p.disabled ? undefined : () => p.onClick()}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
@@ -1664,8 +1665,9 @@ function NativeAction(p: ActionRenderProps) {
     <Pressable
       role="button"
       disabled={p.disabled}
-      accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled }}
+      accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled, expanded: p.expanded }}
       aria-label={p.accessibleName || plainText(p.children ?? p.text) || undefined}
+      aria-expanded={p.expanded}
       onPress={() => p.onClick()}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}

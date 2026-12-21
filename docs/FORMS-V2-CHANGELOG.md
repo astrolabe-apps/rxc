@@ -13,6 +13,18 @@ through each release's list from yours upward. A release with nothing there need
 
 ## Unreleased
 
+### What you change
+
+- A custom action implementation or `ActionOverrides` entry (`ActionRenderProps`) receives
+  `expanded?: boolean`: put it on the pressable element as its expanded state (`aria-expanded` on
+  the web, `accessibilityState.expanded` on React Native). Absent, the button toggles nothing.
+
+### Added
+
+- `Action` (forms-react): `expanded`, for a button that shows or hides something it does not
+  contain — "Show on map" / "Hide map". A `FormProp`, so it follows the data. Every implementation
+  draws it as the button's expanded state.
+
 ### Fixed
 
 - An `IconDisplay` without an `accessibleName` is decoration: every implementation hides it from
