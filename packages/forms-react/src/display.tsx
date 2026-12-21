@@ -38,7 +38,8 @@ export interface DisplayProps {
   /**
    * The display's accessible name. Redundant on one that already renders text;
    * load-bearing on one that does not, such as an icon. Whether it is also
-   * shown — a tooltip, a `title` — is the implementation's choice.
+   * shown — a tooltip, a `title` — is the implementation's choice. An icon
+   * without one is decoration: drawn, and hidden from assistive technology.
    */
   accessibleName?: FormProp<string>;
   /**

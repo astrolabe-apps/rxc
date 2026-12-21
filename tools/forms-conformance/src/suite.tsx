@@ -1792,6 +1792,21 @@ export function describeConformance(impl: Implementation): void {
       expect(onScreen(named("MAST"))).toBe(false);
     });
 
+    it("names an icon by its accessibleName, and hides one without a name as decoration", () => {
+      mount(
+        <>
+          <IconDisplay icon={<span data-glyph="named">*</span>} accessibleName="Star" />
+          <IconDisplay icon={<span data-glyph="decoration">*</span>} />
+        </>,
+      );
+      const glyph = (which: string) => container.querySelector(`[data-glyph="${which}"]`)!;
+      expect(glyph("named").closest('[role="img"]')?.getAttribute("aria-label")).toBe("Star");
+      expect(glyph("named").closest('[aria-hidden="true"]')).toBeNull();
+      // Decoration: drawn, and out of the accessibility tree rather than an unnamed image.
+      expect(glyph("decoration").closest('[role="img"]')).toBeNull();
+      expect(glyph("decoration").closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
     it("runs an action, and locks it while an async handler is busy", async () => {
       let finish!: () => void;
       const clicked = vi.fn(() => new Promise<void>((r) => (finish = r)));

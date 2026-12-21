@@ -1137,8 +1137,9 @@ function MuiIcon(p: IconDisplayRenderProps) {
   const glyph = (
     <Typography
       component="span"
-      role="img"
+      role={p.accessibleName ? "img" : undefined}
       aria-label={p.accessibleName}
+      aria-hidden={p.accessibleName ? undefined : true}
       className={html.className(["control", "text", "icon"])}
       style={css(p.style)}
       data-look={lookAttr(p.look)}

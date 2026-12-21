@@ -715,6 +715,12 @@ may do nothing. That is what keeps the Mast rendering reproducible without a por
 tooltip — and a provider requirement — in the contract. It is also why the prop is a `string` rather than a
 `ReactNode`: an accessible name is text, and anything richer is a tooltip renderer's business.
 
+**An icon without a name is decoration (built).** Most icons sit beside words that already say
+what they mean — a pin by "Show on map", a tick in a status tag. Drawn as `role="img"` with no
+name, each was read out as an unnamed image. Every implementation now draws an icon display
+without `accessibleName` hidden from assistive technology (`aria-hidden` on the web and on React
+Native), and keeps `role="img"` for the ones that have a name.
+
 All of them also resolve `FormProp`s, apply presence, resolve the look, and wrap design-mode
 chrome.
 

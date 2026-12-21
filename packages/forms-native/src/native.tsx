@@ -1321,8 +1321,9 @@ function NativeIcon(p: IconDisplayRenderProps): Rendered {
   return rendered(
     <View
       {...live}
-      role="img"
+      role={p.accessibleName ? "img" : undefined}
       aria-label={p.accessibleName}
+      aria-hidden={p.accessibleName ? undefined : true}
       {...sp(look, shell.box)}
     >
       {icon(glyph, look)}

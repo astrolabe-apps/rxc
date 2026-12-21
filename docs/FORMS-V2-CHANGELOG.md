@@ -11,6 +11,14 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### Fixed
+
+- An `IconDisplay` without an `accessibleName` is decoration: every implementation hides it from
+  assistive technology (`aria-hidden`) rather than drawing it as an unnamed `role="img"`. Give an
+  icon that carries meaning on its own an `accessibleName`.
+
 ## 0.1.0-alpha.22
 
 ### What you change

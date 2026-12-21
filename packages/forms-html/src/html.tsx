@@ -958,7 +958,8 @@ function HtmlText(p: TextDisplayRenderProps) {
 /**
  * `role="img"` + `aria-label` is what gives a glyph a name; `title` is the
  * html implementation's answer to "is it also visible" — a native tooltip,
- * no library, no provider.
+ * no library, no provider. With no name the glyph is decoration and is
+ * hidden from assistive technology, rather than read as an unnamed image.
  */
 function HtmlIcon(p: IconDisplayRenderProps) {
   const icon = useWebIcon();
@@ -980,8 +981,9 @@ function HtmlIcon(p: IconDisplayRenderProps) {
         className={lookClass(t.className, look?.control, look?.text, look?.icon)}
         style={ls.style(["control", "text", "icon"], portableCss(p.style, tokens.colors))}
         data-look={lookAttr(p.look)}
-        role="img"
+        role={p.accessibleName ? "img" : undefined}
         aria-label={p.accessibleName}
+        aria-hidden={p.accessibleName ? undefined : true}
         title={p.accessibleName}
       >
         {icon(getProp(rc, p.icon), false)}
