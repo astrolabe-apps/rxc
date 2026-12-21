@@ -42,6 +42,11 @@ through each release's list from yours upward. A release with nothing there need
 - React Native: a dialog's content is spaced by a new theme slot, `dialog.content` (default
   `{ gap: 16 }`, as a group's `body`), on its scroll's content. Its parts sat flush, the words
   against the buttons under them. A theme that spaced them itself can set `dialog.content: {}`.
+- React Native: a later `padding` or `margin` wins over an earlier, more specific one, as in CSS. React
+  Native lets the more specific win whatever the order, so a look's `padding: 0` lost to the base
+  button's `paddingHorizontal: 16` / `paddingVertical: 8`. A shorthand now clears what it covers
+  from the style layered before it (`padding` covers the axes and sides, `paddingHorizontal` the
+  left / right / start / end); within one piece, the specific value still wins.
 
 ## 0.1.0-alpha.22
 
