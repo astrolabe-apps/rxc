@@ -11,6 +11,43 @@ through each release's list from yours upward. A release with nothing there need
 
 `@rx-controls/forms-scenarios` is versioned on its own and is not covered here.
 
+## Unreleased
+
+### What you change
+
+- A custom action implementation or `ActionOverrides` entry (`ActionRenderProps`) receives
+  `expanded?: boolean`: put it on the pressable element as its expanded state (`aria-expanded` on
+  the web, `accessibilityState.expanded` on React Native). Absent, the button toggles nothing.
+
+### Added
+
+- `Action` (forms-react): `expanded`, for a button that shows or hides something it does not
+  contain — "Show on map" / "Hide map". A `FormProp`, so it follows the data. Every implementation
+  draws it as the button's expanded state.
+
+### Fixed
+
+- An `IconDisplay` without an `accessibleName` is decoration: every implementation hides it from
+  assistive technology (`aria-hidden`) rather than drawing it as an unnamed `role="img"`. Give an
+  icon that carries meaning on its own an `accessibleName`.
+- A `Disclosure` is a level in the outline, as a titled group is: a heading inside its content is
+  one level below a heading in its title ("Your vessels" h2, each vessel's name h3), where both were
+  at the same level. A heading claiming its group's title (`heading="group"`) inside the content
+  claims nothing outside it.
+- MUI's disclosure no longer wraps its toggle in MUI's fixed `h3`: as in every other
+  implementation, the toggle is a heading only when its title holds one.
+- React Native: a `TextDisplay` shrinks in a row (`flexShrink: 1` on its wrapper and its words), as
+  on the web and as an action's text already did, so a long title beside a tag wraps rather than
+  pushing the tag off the row. A look or `style` that says `flexShrink: 0` still wins.
+- React Native: a dialog's content is spaced by a new theme slot, `dialog.content` (default
+  `{ gap: 16 }`, as a group's `body`), on its scroll's content. Its parts sat flush, the words
+  against the buttons under them. A theme that spaced them itself can set `dialog.content: {}`.
+- React Native: a later `padding` or `margin` wins over an earlier, more specific one, as in CSS. React
+  Native lets the more specific win whatever the order, so a look's `padding: 0` lost to the base
+  button's `paddingHorizontal: 16` / `paddingVertical: 8`. A shorthand now clears what it covers
+  from the style layered before it (`padding` covers the axes and sides, `paddingHorizontal` the
+  left / right / start / end); within one piece, the specific value still wins.
+
 ## 0.1.0-alpha.22
 
 ### What you change

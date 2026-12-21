@@ -344,6 +344,8 @@ export const serviceTasNativeTheme: PartialNativeTheme = {
     // and the close FontAwesome6 "xmark-circle", 24, #267151.
     header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10 },
     title: withInk(type.title2),
+    // The words and the buttons under them, 20 apart.
+    content: { gap: 20 },
     closeIcon: { family: "fa-solid", name: "circle-xmark" },
     closeIconStyle: { fontSize: 24, color: serviceTasColors.accent },
   },

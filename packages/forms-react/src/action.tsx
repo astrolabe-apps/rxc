@@ -63,6 +63,12 @@ export interface ActionProps {
    * it is the name in place of the text.
    */
   accessibleName?: FormProp<string | undefined>;
+  /**
+   * Whether what this button shows or hides is showing, for a button that
+   * toggles something it does not contain — "Show on map" / "Hide map".
+   * Read out as expanded or collapsed. Absent, the button toggles nothing.
+   */
+  expanded?: FormProp<boolean | undefined>;
   /** An icon: a name the icon sets draw, or a node — see {@link IconSpec}. */
   icon?: FormProp<IconSpec>;
   /** Where the icon goes. Default `before`. */
@@ -123,6 +129,12 @@ export interface ActionRenderProps {
    * Native `accessibilityLabel`). Absent, the text names it.
    */
   accessibleName?: string;
+  /**
+   * Whether what the button toggles is showing: the platform's expanded state
+   * on the pressable element (html `aria-expanded`, React Native
+   * `accessibilityState.expanded`). Absent, the button toggles nothing.
+   */
+  expanded?: boolean;
   /** The icon: draw a name with {@link useDrawIcon}. */
   icon?: IconSpec;
   /** Where the icon goes. Absent means `before`. */
@@ -297,6 +309,7 @@ export function actionRenderer(
           actionId={props.actionId}
           text={getProp(rc, props.text)}
           accessibleName={getProp(rc, props.accessibleName) || undefined}
+          expanded={getProp(rc, props.expanded)}
           icon={getProp(rc, props.icon)}
           iconPlacement={getProp(rc, props.iconPlacement) ?? "before"}
           look={getProp(rc, props.look) ?? "secondary"}

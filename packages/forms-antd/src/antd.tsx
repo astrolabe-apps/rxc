@@ -1009,6 +1009,7 @@ function AntAction(p: ActionRenderProps) {
           p.accessibleName ||
           (p.iconPlacement === "replace" ? plainText(p.text) || undefined : undefined)
         }
+        aria-expanded={p.expanded}
       >
         {p.iconPlacement === "replace"
           ? null
@@ -1194,8 +1195,9 @@ function AntIcon(p: IconDisplayRenderProps) {
     : undefined;
   const glyph = (
     <span
-      role="img"
+      role={p.accessibleName ? "img" : undefined}
       aria-label={p.accessibleName}
+      aria-hidden={p.accessibleName ? undefined : true}
       data-look={lookAttr(p.look)}
       className={html.className(["control", "text", "icon"])}
       style={mergeCss({ fontSize: 24, lineHeight: 1, ...html.style(["control", "text", "icon"]), ...(look === undefined ? undefined : atToken(look, token, { ...NO_LOOK_STATE, width: iconWidth })) }, css(p.style))}

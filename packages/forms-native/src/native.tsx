@@ -1277,6 +1277,9 @@ function NativeText(p: TextDisplayRenderProps): Rendered {
       {...(heading ? { role: "heading", "aria-level": p.headingLevel } : {})}
       aria-label={p.accessibleName}
       {...sp(
+        // Text in a row wraps rather than pushing what is beside it off the
+        // row, as on the web and as an action's text does; a look can say 0.
+        SHRINK,
         unless(control.replace || words.replace, [
           heading
             ? [
@@ -1297,7 +1300,7 @@ function NativeText(p: TextDisplayRenderProps): Rendered {
   // Inline in prose: the text alone.
   if (p.inline && !p.announce) return rendered(text);
   return rendered(
-    <View {...live} {...sp(shell.box)}>
+    <View {...live} {...sp(SHRINK, shell.box)}>
       {text}
     </View>,
   );
@@ -1321,8 +1324,9 @@ function NativeIcon(p: IconDisplayRenderProps): Rendered {
   return rendered(
     <View
       {...live}
-      role="img"
+      role={p.accessibleName ? "img" : undefined}
       aria-label={p.accessibleName}
+      aria-hidden={p.accessibleName ? undefined : true}
       {...sp(look, shell.box)}
     >
       {icon(glyph, look)}
@@ -1648,7 +1652,8 @@ function NativeAction(p: ActionRenderProps) {
         role="link"
         aria-label={p.accessibleName || undefined}
         aria-disabled={p.disabled || undefined}
-        accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled }}
+        aria-expanded={p.expanded}
+        accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled, expanded: p.expanded }}
         onPress={p.disabled ? undefined : () => p.onClick()}
         onPressIn={() => setPressed(true)}
         onPressOut={() => setPressed(false)}
@@ -1663,8 +1668,9 @@ function NativeAction(p: ActionRenderProps) {
     <Pressable
       role="button"
       disabled={p.disabled}
-      accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled }}
+      accessibilityState={{ busy: !!p.busy, disabled: !!p.disabled, expanded: p.expanded }}
       aria-label={p.accessibleName || plainText(p.children ?? p.text) || undefined}
+      aria-expanded={p.expanded}
       onPress={() => p.onClick()}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -1885,7 +1891,9 @@ function NativeDialog(p: DialogRenderProps) {
             </View>
           )}
           {/* The content scrolls within the surface, which a theme may bound (maxHeight). */}
-          <ScrollView {...sp(SHRINK)}>{p.content}</ScrollView>
+          <ScrollView {...sp(SHRINK)} contentContainerStyle={t.content}>
+            {p.content}
+          </ScrollView>
           {p.closeAction && t.closeIcon == null && (
             <View {...sp(t.actions)}>
               <Action

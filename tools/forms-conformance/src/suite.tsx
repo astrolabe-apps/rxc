@@ -890,6 +890,25 @@ export function describeConformance(impl: Implementation): void {
       ]);
     });
 
+    it("heads a disclosure's content one level below a heading in its title, as a titled group does", () => {
+      mount(
+        <Disclosure title={<TextDisplay text="Your vessels" heading />} defaultOpen>
+          <TextDisplay text="What A Life" heading />
+          <Contents title="Inner section">
+            <TextDisplay text="x" />
+          </Contents>
+        </Disclosure>,
+      );
+      const headings = [...container.querySelectorAll('[role="heading"], h1, h2, h3, h4, h5, h6')].map(
+        (h) => [h.textContent?.trim(), h.getAttribute("aria-level") ?? h.tagName.slice(1)],
+      );
+      expect(headings).toEqual([
+        ["Your vessels", "2"],
+        ["What A Life", "3"],
+        ["Inner section", "3"],
+      ]);
+    });
+
     it("draws a group heading as its group's own title, with content before it", () => {
       mount(
         <Section>
@@ -1792,6 +1811,21 @@ export function describeConformance(impl: Implementation): void {
       expect(onScreen(named("MAST"))).toBe(false);
     });
 
+    it("names an icon by its accessibleName, and hides one without a name as decoration", () => {
+      mount(
+        <>
+          <IconDisplay icon={<span data-glyph="named">*</span>} accessibleName="Star" />
+          <IconDisplay icon={<span data-glyph="decoration">*</span>} />
+        </>,
+      );
+      const glyph = (which: string) => container.querySelector(`[data-glyph="${which}"]`)!;
+      expect(glyph("named").closest('[role="img"]')?.getAttribute("aria-label")).toBe("Star");
+      expect(glyph("named").closest('[aria-hidden="true"]')).toBeNull();
+      // Decoration: drawn, and out of the accessibility tree rather than an unnamed image.
+      expect(glyph("decoration").closest('[role="img"]')).toBeNull();
+      expect(glyph("decoration").closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
     it("runs an action, and locks it while an async handler is busy", async () => {
       let finish!: () => void;
       const clicked = vi.fn(() => new Promise<void>((r) => (finish = r)));
@@ -1848,6 +1882,24 @@ export function describeConformance(impl: Implementation): void {
         "My profile",
       ]);
       expect([shown[3]!.includes("Print"), shown[4]!.includes("Clear")]).toEqual([false, false]);
+    });
+
+    it("says whether what an action toggles is showing, following the data, and nothing when it toggles nothing", async () => {
+      const shown = ctx.newControl(false);
+      mount(
+        <>
+          <Action actionId="map" text="Show on map" expanded={(rc) => rc.getValue(shown)} />
+          <Action actionId="save" text="Save" />
+        </>,
+      );
+      const pressables = [...container.querySelectorAll("button, [role='button']")].filter(
+        (e) => !e.parentElement?.closest("button, [role='button']"),
+      );
+      const expanded = () => pressables.map((e) => e.getAttribute("aria-expanded"));
+      expect(expanded()).toEqual(["false", null]);
+      set(shown, true);
+      await flush(0);
+      expect(expanded()).toEqual(["true", null]);
     });
 
     it("draws a group action as a pressable wrapper around its children, not as a button", () => {

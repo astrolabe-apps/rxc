@@ -177,6 +177,39 @@ describe("looks (native)", () => {
     expect(style(text).fontSize).toBe("18px");
   });
 
+  it("lets a look's padding shorthand win over the base button's per-axis padding, as later wins in CSS", () => {
+    mount(
+      <>
+        <Action actionId="flush" text="Flush" look="flush" onClick={() => {}} />
+        <Action actionId="sides" text="Sides" look="sides" onClick={() => {}} />
+      </>,
+      {
+        ...theme,
+        looks: {
+          flush: { control: { padding: 0 } },
+          // A shorthand and a more specific value in the same piece: the specific one stays.
+          sides: { control: { padding: 20, paddingHorizontal: 4 } },
+        },
+      },
+    );
+    const [flush, sides] = [...el.querySelectorAll<HTMLElement>("button")];
+    expect([flush!.style.paddingLeft, flush!.style.paddingTop]).toEqual(["0px", "0px"]);
+    expect([sides!.style.paddingLeft, sides!.style.paddingTop]).toEqual(["4px", "20px"]);
+  });
+
+  it("lets a text display shrink in a row, wrapper and words, unless a look says otherwise", () => {
+    mount(
+      <>
+        <TextDisplay text="A long panel title" />
+        <TextDisplay text="fixed" shellStyle={{ flexShrink: 0 }} style={{ flexShrink: 0 }} />
+      </>,
+    );
+    const text = words("A long panel title");
+    expect([style(text).flexShrink, style(text.parentElement).flexShrink]).toEqual(["1", "1"]);
+    const fixed = words("fixed");
+    expect([style(fixed).flexShrink, style(fixed.parentElement).flexShrink]).toEqual(["0", "0"]);
+  });
+
   it("applies the author's style after the look, and shellStyle to the wrapper", () => {
     mount(
       <TextDisplay
