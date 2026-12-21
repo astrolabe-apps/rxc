@@ -573,7 +573,8 @@ runs before anything that touches the loader lands.
   `LabelEnd` onto it.
 - **`Disclosure` (G6). ✅** A container: a title, `defaultOpen`, an optional bound `open` control.
   Closed, its content is `silent` — mounted, validating, never cleared — as a closed dialog's is,
-  and its header carries the `showingErrors` marker. A refused submit whose first field in error
+  and its header carries the `showingErrors` marker. A level in the outline, as a titled group
+  is: its content heads one deeper than its title. A refused submit whose first field in error
   is inside a closed disclosure opens it before focusing. The loader translates the `Accordion`
   adornment onto it — and the `Accordion` group render type, its `placement: "title"`
   children the toggle and `expandStateField` binding open (burndown 582 → 544, with the stand-in

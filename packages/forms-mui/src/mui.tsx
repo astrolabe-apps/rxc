@@ -1458,6 +1458,9 @@ function MuiDisclosure(p: DisclosureRenderProps) {
       style={css(p.style)}
       sx={mergeSx(cssSx(html.style("shell")), { ...look?.wrapper, ...(p.hidden ? { display: "none" } : {}) })}
       data-invalid={p.invalid ? "" : undefined}
+      // MUI wraps the toggle in an h3 whatever the outline says; the outline
+      // is the form's, so a heading is one the author puts in the title.
+      slotProps={{ heading: { component: "div" } }}
     >
       <AccordionSummary
         aria-controls={p.id}

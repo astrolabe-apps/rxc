@@ -18,6 +18,12 @@ through each release's list from yours upward. A release with nothing there need
 - An `IconDisplay` without an `accessibleName` is decoration: every implementation hides it from
   assistive technology (`aria-hidden`) rather than drawing it as an unnamed `role="img"`. Give an
   icon that carries meaning on its own an `accessibleName`.
+- A `Disclosure` is a level in the outline, as a titled group is: a heading inside its content is
+  one level below a heading in its title ("Your vessels" h2, each vessel's name h3), where both were
+  at the same level. A heading claiming its group's title (`heading="group"`) inside the content
+  claims nothing outside it.
+- MUI's disclosure no longer wraps its toggle in MUI's fixed `h3`: as in every other
+  implementation, the toggle is a heading only when its title holds one.
 
 ## 0.1.0-alpha.22
 

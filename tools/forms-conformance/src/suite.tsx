@@ -890,6 +890,25 @@ export function describeConformance(impl: Implementation): void {
       ]);
     });
 
+    it("heads a disclosure's content one level below a heading in its title, as a titled group does", () => {
+      mount(
+        <Disclosure title={<TextDisplay text="Your vessels" heading />} defaultOpen>
+          <TextDisplay text="What A Life" heading />
+          <Contents title="Inner section">
+            <TextDisplay text="x" />
+          </Contents>
+        </Disclosure>,
+      );
+      const headings = [...container.querySelectorAll('[role="heading"], h1, h2, h3, h4, h5, h6')].map(
+        (h) => [h.textContent?.trim(), h.getAttribute("aria-level") ?? h.tagName.slice(1)],
+      );
+      expect(headings).toEqual([
+        ["Your vessels", "2"],
+        ["What A Life", "3"],
+        ["Inner section", "3"],
+      ]);
+    });
+
     it("draws a group heading as its group's own title, with content before it", () => {
       mount(
         <Section>

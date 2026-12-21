@@ -31,6 +31,7 @@ import {
 import type { CheckOptions } from "./validation.js";
 import { boundaryName, resolveImpl } from "./boundaryParts.js";
 import { afterMount, useCommitEffect } from "./commitEffect.js";
+import { GroupHeadingContext } from "./groupHeading.js";
 
 /**
  * Give each scope the `reveal` a refused check uses before it focuses a field
@@ -917,7 +918,9 @@ export function dialogRenderer(
  * is: mounted, still validating, never cleared, so a required field inside a
  * disclosure nobody opened still refuses the submit — and that submit opens
  * it to focus the field. Closing it touches the content, as leaving a tab
- * does. In design mode it shows its content.
+ * does. In design mode it shows its content. It is a level in the outline,
+ * as a titled group is: a heading inside the content is one level below one
+ * in the title.
  *
  * @group Authoring
  */
@@ -1015,8 +1018,14 @@ export function disclosureRenderer(
       "disclosure",
       props.validationKey,
     );
+    // A level in the outline, as a titled group is: what is inside heads one
+    // deeper than the toggle.
     const contentScope = useMemo(
-      () => narrowScope(scope, { presence: () => presence }),
+      () =>
+        narrowScope(scope, {
+          presence: () => presence,
+          headingLevel: scope.headingLevel + 1,
+        }),
       [scope, presence],
     );
     useTouchOnLeave(
@@ -1043,7 +1052,14 @@ export function disclosureRenderer(
       setOpen: (v) => {
         if (!inline) setOpen(v);
       },
-      content: panel(contentScope, validation, props.children),
+      // A title inside is the content's own, never the enclosing group's.
+      content: panel(
+        contentScope,
+        validation,
+        <GroupHeadingContext.Provider value={undefined}>
+          {props.children}
+        </GroupHeadingContext.Provider>,
+      ),
       invalid: validation.showingErrors(rc),
       hidden: scope.presence(rc) !== "rendered",
       look: getProp(rc, props.look),
